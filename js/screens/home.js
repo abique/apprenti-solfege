@@ -1,6 +1,7 @@
 // Menu principal : compagnon, catégories d'exercices, médailles.
 import { store, bestChrono } from '../storage.js';
-import { avatarHTML, creatureSVG } from '../avatars.js';
+import { STAGES } from '../avatars.js';
+import { avatarHTML, celebrateEvolution, companionName, companionSVG, evolutionPending, evolutionProgress, evolutionText } from '../companion.js';
 import { medalTier, levelProgress, MEDALS } from '../adaptive.js';
 import { CATEGORIES } from '../exercises/index.js';
 import { CHRONO_CATEGORIES } from './chrono.js';
@@ -15,7 +16,7 @@ function greeting(name) {
   return [`${fr} ${name} !`, `${ja}！`];
 }
 
-export function renderHome({ app, navigate }) {
+export function renderHome({ app, navigate, onCleanup }) {
   const p = store.profile;
 
   // Suggestion : la catégorie la moins travaillée récemment (hors chant si jamais essayé ? non : toutes).
@@ -34,18 +35,23 @@ export function renderHome({ app, navigate }) {
   const [g1, g2] = greeting(p.name);
   const bubble = h('div', { class: 'bubble' }, g1, ' ', h('span', { class: 'ja' }, g2), h('br'),
     `Aujourd’hui, on essaie « ${suggested.title} » ?`);
-  const companion = h('div', { class: 'companion idle-bob', title: 'Clique-moi !', role: 'button', tabindex: '0', html: creatureSVG(p.companion, { accessory: p.accessory, size: '100%' }) });
+  const companion = h('div', { class: 'companion idle-bob', title: 'Clique-moi !', role: 'button', tabindex: '0', html: companionSVG(p, { size: '100%' }) });
   const tickle = () => {
-    companion.innerHTML = creatureSVG(p.companion, { accessory: p.accessory, mood: 'happy', size: '100%' });
+    companion.innerHTML = companionSVG(p, { mood: 'happy', size: '100%' });
     animate(companion, 'anim-jump');
     const m = pick([60, 62, 64, 65, 67, 69, 71, 72]);
     playNote(m, { dur: 0.8, vel: 0.5, quiet: true });
     bubble.textContent = pick(['Hihi, ça chatouille !', 'La la la ♪', 'On joue ?', 'くすぐったい！', 'Je t’aime bien !', 'Do, ré, mi… ♪']);
     animate(bubble, 'pop');
-    setTimeout(() => { companion.innerHTML = creatureSVG(p.companion, { accessory: p.accessory, size: '100%' }); }, 900);
+    setTimeout(() => { companion.innerHTML = companionSVG(p, { size: '100%' }); }, 900);
   };
   companion.addEventListener('click', tickle);
   companion.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tickle(); } });
+
+  const evolution = h('button', { class: 'evo-chip', type: 'button', title: 'Voir ses évolutions et ses pouvoirs', onclick: () => navigate('#/companion') },
+    h('span', { class: 'evo-chip-name' }, `${companionName(p)} · ${STAGES[p.companionStage].name}`, h('span', { 'aria-hidden': 'true' }, ' ›')),
+    progressBar(evolutionProgress(p), 'Vers la prochaine évolution'),
+    h('span', { class: 'evo-chip-text' }, evolutionText(p)));
 
   const cards = CATEGORIES.map((c) => {
     const t = p.progress[c.id];
@@ -80,6 +86,12 @@ export function renderHome({ app, navigate }) {
     h('div', { class: 'cat-foot' }, h('div', { class: 'cat-level' }, 'Grands compositeurs · Morceaux d’étude · Mes morceaux')));
 
   app.append(topbar,
-    h('div', { class: 'home-hero' }, companion, bubble),
+    h('div', { class: 'home-hero' }, companion, h('div', { class: 'home-hero-side' }, bubble, evolution)),
     h('div', { class: 'cat-grid' }, cards, chrono, piano, concert));
+
+  // Palier passé (à l'instant, ou avant que l'évolution existe) : place à la cérémonie !
+  if (evolutionPending(p)) {
+    const t = setTimeout(async () => { if (await celebrateEvolution(p)) navigate('#/home'); }, 700);
+    onCleanup(() => clearTimeout(t));
+  }
 }

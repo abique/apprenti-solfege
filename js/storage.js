@@ -44,6 +44,7 @@ export function normalizeProfile(p) {
     streak: { days: 0, last: null, ...(p.streak || {}) },
     progress: p.progress && typeof p.progress === 'object' ? p.progress : {},
     chrono: p.chrono && typeof p.chrono === 'object' ? p.chrono : {}, // records du défi chrono
+    companionStage: Math.min(3, Math.max(0, Math.floor(Number(p.companionStage)) || 0)), // stade d'évolution déjà fêté
   };
 }
 

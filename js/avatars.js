@@ -351,13 +351,3 @@ export function creatureSVG(id, { mood = 'idle', accessory: acc = 'none', size =
   const label = evo ? `${c.name}, ${STAGES[st].name.toLowerCase()}` : c.name;
   return `<svg class="creature ${cls}" viewBox="-4 -6 128 128" width="${s}" height="${s}" role="img" aria-label="${label}">${inner}</svg>`;
 }
-
-/** Avatar d'un profil : photo si présente, sinon le compagnon. */
-export function avatarHTML(profile, size = 64) {
-  if (profile.photo) return `<img class="avatar-photo" src="${profile.photo}" width="${size}" height="${size}" alt="${escapeAttr(profile.name)}">`;
-  return creatureSVG(profile.companion, { accessory: profile.accessory, size });
-}
-
-function escapeAttr(s) {
-  return String(s).replace(/[&"<>]/g, (ch) => ({ '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' }[ch]));
-}

@@ -30,6 +30,7 @@ Les partitions sont dessinées et jouées par [abcjs](https://github.com/paulros
 - **Défi chrono** (lire les notes, oreille musicale) : pour gagner en vitesse sur ce qu'on connaît déjà. On choisit un niveau déjà atteint, on se compare seulement à son propre record (par niveau), une erreur montre la bonne réponse et fait perdre un peu de temps, et le défi ne change ni le niveau ni les médailles. Pour l'activer sur un autre exercice, il suffit d'y ajouter une propriété `chrono` (délais après une bonne réponse et après une erreur).
 - **Médailles** par exercice : Débutant → Bronze → Argent → Or → Platine → Diamant. On ne perd jamais une médaille gagnée.
 - **Plusieurs joueurs** sur le même appareil, chacun avec son prénom, son compagnon (12 petites créatures originales) et éventuellement sa photo prise à la webcam.
+- **Un compagnon qui évolue** : Bébé, Apprenti (5 niveaux réussis), Virtuose (14), Maestro (26), tous exercices confondus, avec une petite cérémonie à chaque palier. Chaque exercice lui donne aussi un pouvoir, de la couleur de la médaille. On compte le meilleur niveau atteint : il ne régresse jamais. Les paliers se règlent dans `STAGES` (`js/avatars.js`).
 - **♪ à gagner** pour débloquer des tenues pour le compagnon (béret, hachimaki, casque audio, couronne…).
 - **Page « Mes progrès »** pour les parents : niveau, taux de réussite, notes à travailler.
 - **Clavier MIDI** optionnel (réglages) pour répondre et jouer avec un vrai clavier.
@@ -69,7 +70,8 @@ js/audio.js                    Synthétiseur Web Audio (piano doux, bruitages)
 js/pitch.js                    Détection de hauteur (YIN) et micro
 js/adaptive.js                 Niveaux, fenêtre glissante, médailles
 js/storage.js                  Joueurs, sauvegarde, export/import
-js/avatars.js                  Créatures SVG et tenues
+js/avatars.js                  Créatures SVG : stades, pouvoirs et tenues
+js/companion.js                Évolution du compagnon : calcul du stade, cérémonie
 js/staff.js, js/piano.js       Portée SVG et clavier tactile
 js/exercises/*.js              Un fichier par exercice (+ runner.js, le moteur commun)
 js/screens/*.js                Écrans : joueurs, profil, accueil, réglages, piano, progrès, salle de concert

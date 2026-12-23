@@ -1,7 +1,8 @@
 // Moteur commun des exercices : une partie = 10 questions, retour immédiat, montée de niveau.
 import { store, touchStreak } from '../storage.js';
 import { getTrack, record, medalTier, levelProgress, MEDALS } from '../adaptive.js';
-import { creatureSVG, ACCESSORIES } from '../avatars.js';
+import { ACCESSORIES } from '../avatars.js';
+import { companionSVG, companionName, celebrateEvolution, evolutionPending, evolutionText, powerOf } from '../companion.js';
 import { sfxGood, sfxBad, sfxLevelUp, stopAll } from '../audio.js';
 import { h, pick, animate, confetti, modal, toast, medalSVG, starsHTML, progressBar, BACK_ICON, fromHTML } from '../ui.js';
 
@@ -48,7 +49,7 @@ export function runExercise(ctx, cat) {
   app.append(screen);
 
   function setMood(mood = 'idle', anim = '') {
-    mascotSvg.innerHTML = creatureSVG(profile.companion, { mood, accessory: profile.accessory, size: '100%' });
+    mascotSvg.innerHTML = companionSVG(profile, { mood, size: '100%' });
     mascotSvg.className = 'mascot-svg';
     if (anim) animate(mascotSvg, `anim-${anim}`);
     else if (mood === 'idle') mascotSvg.classList.add('idle-bob');
@@ -185,17 +186,24 @@ export function runExercise(ctx, cat) {
     confetti();
     const newMedal = tier > tierBefore;
     const body = h('div', { class: 'row', style: 'flex-direction:column;gap:10px' },
-      newMedal ? h('div', { class: 'big-medal', html: medalSVG(tier, 110) }) : h('div', { class: 'mascot-svg', style: 'max-width:130px', html: creatureSVG(profile.companion, { mood: 'happy', accessory: profile.accessory, size: '100%' }) }),
+      h('div', { class: 'row', style: 'justify-content:center;flex-wrap:nowrap' },
+        newMedal ? h('div', { class: 'big-medal', html: medalSVG(tier, 110) }) : null,
+        h('div', { class: 'mascot-svg', style: 'max-width:130px', html: companionSVG(profile, { mood: 'happy', size: '100%' }) })),
       newMedal ? h('p', { style: 'font-size:1.2rem;font-weight:800' }, `Nouvelle médaille : ${MEDALS[tier].name} !`) : null,
+      newMedal ? h('p', {}, tierBefore === 0
+        ? `${companionName(profile)} gagne un pouvoir : ${powerOf(cat.id).name} ✨`
+        : `Le pouvoir de ${companionName(profile)} grandit : ${powerOf(cat.id).name} ✨`) : null,
       event === 'mastered'
         ? h('p', {}, `Tu maîtrises tous les niveaux de « ${cat.title} » ! Tu peux continuer à t'entraîner pour garder la forme.`)
-        : h('p', {}, h('strong', {}, `Niveau ${track.level + 1} : ${level.name}`), level.tip ? h('br') : null, level.tip || ''));
+        : h('p', {}, h('strong', {}, `Niveau ${track.level + 1} : ${level.name}`), level.tip ? h('br') : null, level.tip || ''),
+      h('p', { class: 'muted' }, evolutionPending(profile) ? `${companionName(profile)} a quelque chose à te montrer…` : evolutionText(profile)));
     await modal({
       title: event === 'mastered' ? 'Incroyable ! 🏆' : 'Niveau suivant ! ✨',
       body,
       actions: [{ label: 'Super, on continue !', value: true }],
       dismissable: false,
     });
+    await celebrateEvolution(profile);
     lastLevelShown = track.level;
   }
 
@@ -217,7 +225,7 @@ export function runExercise(ctx, cat) {
     const title = stars === 3 ? 'Fantastique ! 🌟' : stars === 2 ? 'Très bien ! 🎉' : stars === 1 ? 'Bien joué ! 👍' : 'On s’entraîne encore ? 💪';
 
     const card = h('div', { class: 'summary card' },
-      h('div', { class: 'mascot-svg idle-bob', html: creatureSVG(profile.companion, { mood: stars ? 'happy' : 'idle', accessory: profile.accessory, size: '100%' }) }),
+      h('div', { class: 'mascot-svg idle-bob', html: companionSVG(profile, { mood: stars ? 'happy' : 'idle', size: '100%' }) }),
       h('h2', {}, title),
       h('div', { class: 'stars', html: starsHTML(stars) }),
       h('div', { class: 'summary-score' }, String(score), h('small', {}, ` / ${ROUND}`)),
@@ -230,7 +238,7 @@ export function runExercise(ctx, cat) {
           h('div', { class: 'cat-level' }, `Niveau ${track.level + 1}/${cat.levels.length} · ${level.name}`),
           progressBar(track.mastered ? 1 : levelProgress(track), 'Progression vers le niveau suivant'))),
       unlocked.map((a) => h('div', { class: 'unlock' },
-        fromHTML(creatureSVG(profile.companion, { accessory: a.id, mood: 'happy', size: 64 })),
+        fromHTML(companionSVG(profile, { accessory: a.id, mood: 'happy', size: 64 })),
         `Nouvelle tenue débloquée : ${a.name} !`)),
       h('div', { class: 'summary-row' },
         h('button', { class: 'btn big', type: 'button', onclick: () => navigate(`#/play/${cat.id}`) }, 'Encore une partie !'),

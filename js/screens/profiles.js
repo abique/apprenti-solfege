@@ -1,6 +1,6 @@
 // « Qui joue aujourd'hui ? »
 import { store } from '../storage.js';
-import { avatarHTML } from '../avatars.js';
+import { avatarHTML } from '../companion.js';
 import { medalTier } from '../adaptive.js';
 import { CATEGORIES } from '../exercises/index.js';
 import { h, medalSVG } from '../ui.js';

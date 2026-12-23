@@ -5,7 +5,7 @@ import { staffSVG } from '../staff.js';
 import { createPiano } from '../piano.js';
 import { playNote } from '../audio.js';
 import { onMidi } from '../midi.js';
-import { creatureSVG } from '../avatars.js';
+import { companionSVG } from '../companion.js';
 import { h, animate, BACK_ICON } from '../ui.js';
 
 // Touches de l'ordinateur (position physique, valable en AZERTY comme en QWERTY).
@@ -32,14 +32,14 @@ export function renderPiano({ app, navigate, onCleanup }) {
     const sub = noteSubName(n, secondary);
     nameBox.replaceChildren(h('div', { class: 'big-name', style: `color:${color}` }, noteName(n), sub ? h('small', {}, sub) : null));
     animate(nameBox, 'pop-in');
-    companion.innerHTML = creatureSVG(p.companion, { accessory: p.accessory, mood: 'sing', size: '100%' });
+    companion.innerHTML = companionSVG(p, { mood: 'sing', size: '100%' });
     animate(companion, 'anim-jump');
     const fl = h('span', { class: 'floating-note', style: `color:${color};left:${40 + Math.random() * 30}%;top:10%;--fx:${(Math.random() - 0.5) * 60}px` }, '♪');
     companion.style.position = 'relative';
     companion.append(fl);
     setTimeout(() => fl.remove(), 1400);
     clearTimeout(resetMood);
-    resetMood = setTimeout(() => { companion.innerHTML = creatureSVG(p.companion, { accessory: p.accessory, size: '100%' }); }, 1200);
+    resetMood = setTimeout(() => { companion.innerHTML = companionSVG(p, { size: '100%' }); }, 1200);
   }
 
   function press(midi, vel = 0.75) {
@@ -78,7 +78,7 @@ export function renderPiano({ app, navigate, onCleanup }) {
     h('p', { class: 'muted kbd-hint', style: 'text-align:center;margin:0' }, 'Astuce : sur l’ordinateur, les touches Q/A, S, D, F, G, H, J, K jouent les notes blanches (Z/W, E, T, Y, U les noires).'),
   );
 
-  companion.innerHTML = creatureSVG(p.companion, { accessory: p.accessory, size: '100%' });
+  companion.innerHTML = companionSVG(p, { size: '100%' });
   staffBox.innerHTML = staffSVG({ clef, columns: [], minWidth: 170 });
   nameBox.replaceChildren(h('div', { class: 'muted', style: 'font-weight:800' }, 'Touche le piano !'));
   buildPiano();

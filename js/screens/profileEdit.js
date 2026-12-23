@@ -1,6 +1,7 @@
 // Création / modification d'un joueur : prénom, compagnon, photo, tenue.
 import { store, makeProfile, requestPersistence } from '../storage.js';
-import { CREATURES, ACCESSORIES, creatureSVG, avatarHTML } from '../avatars.js';
+import { CREATURES, ACCESSORIES, creatureSVG } from '../avatars.js';
+import { companionPowers } from '../companion.js';
 import { cameraSupported, takePhoto, pickImage } from '../camera.js';
 import { h, modal, BACK_ICON, confetti } from '../ui.js';
 import { sfxPop, playNote } from '../audio.js';
@@ -14,13 +15,16 @@ export function renderProfileEdit({ app, navigate }, existing) {
     accessory: existing?.accessory || 'none',
   };
   const notes = existing?.notes || 0;
+  // L'évolution suit l'enfant, pas la créature : changer de compagnon garde le stade et les pouvoirs.
+  const stage = existing?.companionStage || 0;
+  const powers = existing ? companionPowers(existing) : null;
 
   const preview = h('div', { class: 'big-avatar idle-bob' });
   const previewName = h('div', { class: 'profile-name', style: 'font-size:1.6rem' });
   function refresh() {
     preview.innerHTML = draft.photo
       ? `<img class="avatar-photo" src="${draft.photo}" width="130" height="130" alt="">`
-      : creatureSVG(draft.companion, { accessory: draft.accessory, mood: 'happy', size: 130 });
+      : creatureSVG(draft.companion, { accessory: draft.accessory, stage, powers, mood: 'happy', size: 130 });
     previewName.textContent = draft.name || (isNew ? 'Ton prénom ?' : '');
     removePhoto.hidden = !draft.photo;
     for (const b of creatureButtons) b.classList.toggle('selected', b.dataset.id === draft.companion);
@@ -37,13 +41,13 @@ export function renderProfileEdit({ app, navigate }, existing) {
   const creatureButtons = CREATURES.map((c, i) => h('button', {
     class: 'creature-choice', type: 'button', dataset: { id: c.id }, title: c.desc,
     onclick: () => { draft.companion = c.id; sfxPop(); playNote(60 + [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19][i], { dur: 0.6, vel: 0.5, quiet: true }); refresh(); },
-    html: `${creatureSVG(c.id, { size: 84 })}<span>${c.name}</span>`,
+    html: `${creatureSVG(c.id, { stage, size: 84 })}<span>${c.name}</span>`,
   }));
 
   function accContent(id) {
     const a = ACCESSORIES.find((x) => x.id === id);
     const locked = a.need > notes;
-    return `${creatureSVG(draft.companion, { accessory: id, size: 84 })}<span>${a.name}</span>${locked ? `<span class="need">🔒 ${a.need} ♪</span>` : ''}`;
+    return `${creatureSVG(draft.companion, { accessory: id, stage, size: 84 })}<span>${a.name}</span>${locked ? `<span class="need">🔒 ${a.need} ♪</span>` : ''}`;
   }
   const accButtons = ACCESSORIES.map((a) => {
     const locked = a.need > notes;

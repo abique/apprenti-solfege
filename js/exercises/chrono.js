@@ -4,7 +4,8 @@
 // et le défi ne change ni le niveau ni les médailles de l'exercice.
 import { store, touchStreak, recordChrono } from '../storage.js';
 import { getTrack } from '../adaptive.js';
-import { creatureSVG, ACCESSORIES } from '../avatars.js';
+import { ACCESSORIES } from '../avatars.js';
+import { companionSVG } from '../companion.js';
 import { sfxBad, sfxPop, sfxLevelUp, stopMusic, stopAll } from '../audio.js';
 import { h, pick, animate, confetti, BACK_ICON, fromHTML } from '../ui.js';
 
@@ -69,7 +70,7 @@ export function runChrono(ctx, cat, levelIndex) {
   app.append(screen);
 
   function setMood(mood = 'idle', anim = '') {
-    mascotSvg.innerHTML = creatureSVG(profile.companion, { mood, accessory: profile.accessory, size: '100%' });
+    mascotSvg.innerHTML = companionSVG(profile, { mood, size: '100%' });
     mascotSvg.className = 'mascot-svg';
     if (anim) animate(mascotSvg, `anim-${anim}`);
     else if (mood === 'idle') mascotSvg.classList.add('idle-bob');
@@ -244,7 +245,7 @@ export function runChrono(ctx, cat, levelIndex) {
 
     const replay = () => navigate(`#/chrono/${cat.id}/${levelIndex}`);
     const card = h('div', { class: 'summary card', style: `--c:${cat.color}` },
-      h('div', { class: 'mascot-svg idle-bob', html: creatureSVG(profile.companion, { mood: score ? 'happy' : 'idle', accessory: profile.accessory, size: '100%' }) }),
+      h('div', { class: 'mascot-svg idle-bob', html: companionSVG(profile, { mood: score ? 'happy' : 'idle', size: '100%' }) }),
       h('h2', {}, title),
       h('div', { class: 'summary-score' }, String(score), h('small', {}, ` bonne${score > 1 ? 's' : ''} réponse${score > 1 ? 's' : ''} en ${CHRONO_SECONDS} s`)),
       h('div', { class: 'summary-row' },
@@ -255,7 +256,7 @@ export function runChrono(ctx, cat, levelIndex) {
       advice ? h('p', { class: 'muted', style: 'margin:0;max-width:440px' }, advice) : null,
       toReview.length ? h('p', { style: 'margin:0' }, h('strong', {}, 'À revoir : '), toReview.join(', ')) : null,
       unlocked.map((a) => h('div', { class: 'unlock' },
-        fromHTML(creatureSVG(profile.companion, { accessory: a.id, mood: 'happy', size: 64 })),
+        fromHTML(companionSVG(profile, { accessory: a.id, mood: 'happy', size: 64 })),
         `Nouvelle tenue débloquée : ${a.name} !`)),
       h('div', { class: 'summary-row' },
         h('button', { class: 'btn big', type: 'button', onclick: replay }, 'Rejouer ⏱'),

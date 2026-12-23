@@ -90,6 +90,14 @@ export function modal({ title, body, actions = [{ label: 'OK', value: true }], c
     const back = h('div', { class: 'modal-back', onclick: (e) => { if (dismissable && e.target === back) close(null); } }, box);
 
     function onKey(e) {
+      // L'écran a changé sous la fenêtre (bouton retour…) : elle n'existe plus, on rend le clavier.
+      if (!back.isConnected) { document.removeEventListener('keydown', onKey, true); return; }
+      // Animation en cours (classe « busy ») : Entrée ne doit pas la fermer avant la fin.
+      if (box.classList.contains('busy')) {
+        e.stopImmediatePropagation();
+        if (e.key === 'Enter' || e.key === ' ') e.preventDefault();
+        return;
+      }
       if (e.key === 'Escape' && dismissable) { e.preventDefault(); e.stopImmediatePropagation(); close(null); }
       else if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();

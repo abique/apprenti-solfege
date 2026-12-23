@@ -768,3 +768,68 @@ input[type="range"] { accent-color: var(--lav); width: min(320px, 100%); height:
   .chrono-level { gap: 10px; padding: 10px 12px; }
   .chrono-level-best { font-size: 0.85rem; max-width: 38%; }
 }
+
+/* ---------- Évolution du compagnon ---------- */
+.home-hero-side { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; min-width: 0; flex: 1; max-width: 560px; }
+.evo-chip {
+  display: flex; flex-direction: column; gap: 6px; text-align: left;
+  width: min(100%, 420px); padding: 10px 16px 12px;
+  border-radius: 18px; border: 2px solid var(--line); background: #fff;
+  box-shadow: 0 3px 0 var(--line); transition: transform 0.08s;
+}
+.evo-chip:active { transform: translateY(2px); }
+.evo-chip-name { font-weight: 800; }
+.evo-chip-text { color: var(--ink-soft); font-weight: 700; font-size: 0.92rem; }
+
+.evo-card { display: flex; align-items: center; gap: 22px; padding: 20px; }
+.evo-now { width: clamp(150px, 26vw, 230px); flex: 0 0 auto; }
+.evo-now svg { width: 100%; height: auto; display: block; }
+.evo-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.evo-side .progress { width: min(100%, 420px); }
+.evo-section { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+.evo-path { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.evo-step { position: relative; text-align: center; }
+.evo-step:not(:first-child)::before { content: ''; position: absolute; left: -22%; top: 38%; width: 36%; border-top: 4px dotted #d8ceff; }
+.evo-figure { position: relative; max-width: 150px; margin: 0 auto; }
+.evo-figure svg { width: 100%; height: auto; display: block; }
+.evo-step.future .evo-figure svg { filter: brightness(0); opacity: 0.16; }
+.evo-mystery { position: absolute; inset: 14% 0 0; display: grid; place-items: center; font-size: clamp(1.6rem, 6vw, 2.8rem); font-weight: 800; color: #fff; text-shadow: 0 2px 6px rgba(59, 51, 85, 0.35); }
+.evo-name { font-weight: 800; }
+.evo-step.now .evo-name { display: inline-block; padding: 1px 12px; border-radius: 999px; background: var(--lav); color: #fff; }
+.evo-step.future .evo-name { color: var(--ink-soft); }
+.evo-need { color: var(--ink-soft); font-weight: 700; font-size: 0.88rem; }
+
+.power-rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+.power-row {
+  display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px 14px;
+  border-radius: 18px; border: 2px solid color-mix(in srgb, var(--c) 30%, white); background: #fff;
+}
+.power-row .cat-icon { width: 46px; height: 46px; border-radius: 15px; flex: 0 0 46px; }
+.power-row .cat-icon svg { width: 28px; height: 28px; }
+.power-row.locked { border-style: dashed; }
+.power-row.locked .cat-icon { opacity: 0.45; }
+.power-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.power-text span { color: var(--ink-soft); font-weight: 700; font-size: 0.9rem; }
+.power-medal { text-align: center; font-size: 0.75rem; font-weight: 800; color: var(--ink-soft); }
+.power-medal svg { display: block; margin: 0 auto; }
+
+/* Cérémonie : les durées suivent celles de playEvolution (js/companion.js). */
+.evolution { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
+.evolution-stage { width: min(66vw, 280px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #e9ddff 0%, #f6f0ff 45%, #fff 72%); }
+.evolution-stage svg { width: 100%; height: 100%; }
+.modal .evolution-text { font-weight: 800; font-size: 1.25rem; min-height: 1.5em; }
+.modal.busy .modal-actions { visibility: hidden; }
+.evo-glow { animation: evoGlow 1.6s ease-in-out both; }
+.evo-flash { animation: evoFlash 0.9s ease-in both; }
+.evo-born { animation: evoBorn 0.7s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes evoGlow { 0%, 100% { transform: none; filter: none; } 20% { transform: rotate(-6deg); } 40% { transform: rotate(6deg) scale(1.03); filter: brightness(1.2); } 60% { transform: rotate(-6deg) scale(1.05); filter: brightness(1.5); } 80% { transform: rotate(6deg) scale(1.07); filter: brightness(2); } }
+@keyframes evoFlash { from { filter: brightness(2) drop-shadow(0 0 4px #ffd84d); transform: scale(1.07); } to { filter: brightness(0) invert(1) drop-shadow(0 0 14px #ffc400); transform: scale(1.18); } }
+@keyframes evoBorn { from { filter: brightness(0) invert(1) drop-shadow(0 0 14px #ffc400); transform: scale(.6); } to { filter: none; transform: none; } }
+
+@media (max-width: 640px) {
+  .evo-card { flex-direction: column; }
+  .evo-side { align-items: center; text-align: center; }
+  .evo-need { font-size: 0.78rem; }
+  .evo-name { font-size: 0.88rem; }
+  .evo-step.now .evo-name { padding: 1px 8px; }
+}

@@ -4,7 +4,7 @@ import { PIECE_BY_ID, COMPOSERS, imslpUrl } from '../library/catalog.js';
 import { loadAbcjs, splitHeader } from '../library/abc.js';
 import { getCtx, playNote, stopMusic } from '../audio.js';
 import { midiToNote, noteName, noteSubName } from '../music.js';
-import { creatureSVG } from '../avatars.js';
+import { companionSVG } from '../companion.js';
 import { h, toast, BACK_ICON } from '../ui.js';
 
 /**
@@ -88,7 +88,7 @@ export function renderScore({ app, navigate, onCleanup }, id) {
   const tempo = h('input', { type: 'range', min: '50', max: '130', step: '10', value: '100', 'aria-label': 'Vitesse' });
   const follow = h('input', { type: 'checkbox', checked: true });
   const noteInfo = h('span', { class: 'chip note-info' }, '👆 Touche une note pour l’entendre');
-  const companion = h('div', { class: 'score-companion idle-bob', html: creatureSVG(p.companion, { accessory: p.accessory, size: '100%' }) });
+  const companion = h('div', { class: 'score-companion idle-bob', html: companionSVG(p, { size: '100%' }) });
   const paper = h('div', { class: 'score-paper' });
   const scoreBox = h('div', { class: 'score card' }, h('p', { class: 'muted score-loading' }, 'Chargement de la partition… 🎼'));
   const controls = h('div', { class: 'card score-controls' },
@@ -119,7 +119,7 @@ export function renderScore({ app, navigate, onCleanup }, id) {
     playBtn.classList.toggle('good', m !== 'playing');
     companion.classList.toggle('anim-sing', m === 'playing');
     companion.classList.toggle('idle-bob', m !== 'playing');
-    companion.innerHTML = creatureSVG(p.companion, { accessory: p.accessory, size: '100%', mood: m === 'playing' ? 'sing' : 'idle' });
+    companion.innerHTML = companionSVG(p, { size: '100%', mood: m === 'playing' ? 'sing' : 'idle' });
   }
 
   function clearLit() {

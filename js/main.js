@@ -13,6 +13,7 @@ import { renderScore } from './screens/score.js';
 import { renderMidiPlayer } from './screens/midiplayer.js';
 import { runExercise } from './exercises/runner.js';
 import { runChrono, unlockedLevels } from './exercises/chrono.js';
+import { renderCompanion } from './screens/companion.js';
 import { renderChronoSetup, CHRONO_CATEGORIES } from './screens/chrono.js';
 import { CATEGORIES } from './exercises/index.js';
 
@@ -38,7 +39,7 @@ function render() {
   const ctx = { app, navigate, onCleanup: (fn) => cleanups.push(fn) };
 
   if (!store.state.profiles.length && route !== 'new') return navigate('#/new');
-  if (['home', 'play', 'chrono', 'piano', 'settings', 'progress', 'edit', 'library', 'piece', 'midi'].includes(route) && !profile) return navigate('#/profiles');
+  if (['home', 'play', 'chrono', 'piano', 'settings', 'progress', 'edit', 'companion', 'library', 'piece', 'midi'].includes(route) && !profile) return navigate('#/profiles');
 
   try {
     switch (route) {
@@ -46,6 +47,7 @@ function render() {
       case 'new': return renderProfileEdit(ctx, null);
       case 'edit': return renderProfileEdit(ctx, profile);
       case 'home': return renderHome(ctx);
+      case 'companion': return renderCompanion(ctx);
       case 'piano': return renderPiano(ctx);
       case 'settings': return renderSettings(ctx);
       case 'progress': return renderProgress(ctx);
