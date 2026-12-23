@@ -108,14 +108,18 @@ const HELPERS = `
     status: () => T.text(document.querySelector('.ex-stage .adv-ask')),
     async until(test, ms = 20000) { const end = Date.now() + ms; while (Date.now() < end) { const v = test(); if (v) return v; await T.sleep(30); } throw new Error('attente trop longue : ' + test); },
     async go(hash) { location.hash = hash; await T.sleep(350); },
-    /** Joueur de test : étapes déjà réussies, niveau du défi (0, 1 ou 2), compagnon et tenue. */
-    player({ done = {}, level = 0, companion = 'yuzu', accessory = 'none', stage = 1 } = {}) {
+    /** Joueur de test : étapes déjà réussies, compagnon et tenue. */
+    player({ done = {}, companion = 'yuzu', accessory = 'none', stage = 1 } = {}) {
       const p = T.makeProfile({ name: 'Test', companion });
       p.companionStage = stage; p.accessory = accessory;
       for (const [id, steps] of Object.entries(done)) p.adventures[id] = { done: steps };
       T.store.add(p);
-      T.level = level;
       return p;
+    },
+    /** Niveau des défis (0, 1 ou 2) : il vient de l'exercice proche, donc on met l'enfant à ce niveau partout. */
+    async level(n) {
+      const [{ CATEGORIES }, { getTrack }] = await Promise.all(['js/exercises/index.js', 'js/adaptive.js'].map((f) => import(new URL(f, document.baseURI).href)));
+      for (const c of CATEGORIES) getTrack(T.store.profile, c.id).level = Math.min(c.levels.length - 1, Math.ceil((n * c.levels.length) / 3));
     },
     async phase(adv, step, i) {
       await T.go('#/adventure/' + adv); await T.go('#/adventure/' + adv + '/' + step);
@@ -244,7 +248,7 @@ const commands = {
       };
       const a = `T.ADVENTURE_BY_ID['${id}']`;
       await draw(`'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' + ${a}.steps.map((s) => '<div class="adv-scene" style="height:260px"><div class="adv-scene-art">' + s.scene + '</div><div class="adv-actor friend">' + T.creatureSVG('yuzu', { mood: 'happy' }) + '</div><div class="adv-actor who">' + T.creatureSVG(s.who.creature, { size: '100%' }) + '</div></div>').join('') + '</div>'`, 'decors.png');
-      await draw(`'<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;background:#fff;padding:8px">' + ${a}.steps.map((s) => '<div>' + s.souvenir.icon + '</div>').join('') + '<div style="background:' + ${a}.color + ';color:#fff;border-radius:20px">' + ${a}.icon + '</div>' + ${a}.steps.slice(0, 5).map((s) => '<div>' + T.creatureSVG(s.who.creature, { mood: 'sad', size: '100%' }) + '</div>').join('') + T.CREATURES.map((c, i) => '<div>' + T.creatureSVG(c.id, { accessory: ${a}.reward.accessory, mood: i % 2 ? 'happy' : 'idle', size: '100%', stage: i % 4 }) + '</div>').join('') + '</div>'`, 'dessins.png');
+      await draw(`'<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;background:#fff;padding:8px">' + ${a}.steps.map((s) => '<div>' + s.souvenir.icon + '</div>').join('') + '<div style="background:' + ${a}.color + ';color:#fff;border-radius:20px">' + ${a}.icon + '</div>' + ${a}.steps.map((s) => '<div>' + T.creatureSVG(s.who.creature, { mood: 'sad', size: '100%' }) + '</div>').join('') + '<div></div>' + T.CREATURES.map((c, i) => '<div>' + T.creatureSVG(c.id, { accessory: ${a}.reward.accessory, mood: i % 2 ? 'happy' : 'idle', size: '100%', stage: i % 4 }) + '</div>').join('') + '</div>'`, 'dessins.png');
       await t.close();
     })());
     // Carte au départ, en route et à l'arrivée, sur ordinateur, tablette et téléphone.
@@ -264,13 +268,13 @@ const commands = {
         const t = await ready({ width: w, height: h, mobile: w < 500 });
         await t.run(`T.player({ done: ${all} });`);
         const imgs = [];
-        for (const i of [0, 1, 2]) {
+        for (const [i, lvl] of [[0, 0], [1, 0], [2, 0], ...(w < 500 ? [[2, 2]] : [])]) {
           await t.size(w, h, w < 500);
-          await t.run(`await T.phase('${id}', '${step.id}', ${i}); await T.sleep(${i === 2 ? 1200 : 500}); window.scrollTo(0, 0);`);
+          await t.run(`await T.level(${lvl}); await T.phase('${id}', '${step.id}', ${i}); await T.sleep(${i === 2 ? 1200 : 500}); window.scrollTo(0, 0);`);
           const over = await t.run('return document.documentElement.scrollWidth - innerWidth;');
           if (over > 0) console.log(`⚠️ ${step.id} : la page dépasse de ${over} px en largeur (${w} px, phase ${i})`);
           if (i === 1 || w < 500) await t.size(w, Math.min(2200, Math.max(h, await t.run('return document.documentElement.scrollHeight;'))), w < 500);
-          imgs.push([`${w} px · ${['rencontre', 'découverte', 'défi'][i]}`, await t.shot(), w < 500 ? 239 : 734]);
+          imgs.push([`${w} px · ${['rencontre', 'découverte', 'défi'][i]}${lvl ? ', niveau 2' : ''}`, await t.shot(), w < 500 ? 236 : i === 2 ? 500 : 734]);
         }
         if (t.problems.length) console.log(`⚠️ ${step.id} :`, [...new Set(t.problems)].join('\n'));
         await t.close();
@@ -296,9 +300,8 @@ const commands = {
         if (robot === undefined) throw new Error(`pas de robot pour « ${step.type} » : écrire dev/robots/${step.type}.js (export default async (T, spec, level) => …)`);
         // Le niveau du défi vient de l'exercice proche : on met l'enfant à ce niveau partout.
         r = await t.run(`
-          const p = T.player({ done: { ${id}: ${JSON.stringify(adv.steps.slice(0, adv.steps.indexOf(step)).map((s) => s.id))} } });
-          const [{ CATEGORIES }, { getTrack }] = await Promise.all(['js/exercises/index.js', 'js/adaptive.js'].map((f) => import(new URL(f, document.baseURI).href)));
-          for (const c of CATEGORIES) getTrack(p, c.id).level = Math.min(c.levels.length - 1, Math.ceil((${lvl} * c.levels.length) / 3));
+          T.player({ done: { ${id}: ${JSON.stringify(adv.steps.slice(0, adv.steps.indexOf(step)).map((s) => s.id))} } });
+          await T.level(${lvl});
           const adv = T.ADVENTURE_BY_ID['${id}'], step = adv.steps.find((s) => s.id === '${step.id}');
           await T.phase('${id}', '${step.id}', 2);
           const says = []; new MutationObserver(() => says.push(T.text(document.querySelector('.bubble')))).observe(document.querySelector('.bubble'), { childList: true });
