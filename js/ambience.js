@@ -2,10 +2,10 @@
 import { getCtx, makeVoice, startSources } from './audio.js';
 import { noiseBuffer } from './instruments.js';
 
-const between = (a, b) => a + Math.random() * (b - a);
+export const between = (a, b) => a + Math.random() * (b - a);
 
 /** Bruit filtré qui respire lentement. */
-function bed({ v, level }, type, freq, { Q = 0.6, lfo = 0.12, depth = 0.5, gain = 0.05 } = {}) {
+export function bed({ v, level }, type, freq, { Q = 0.6, lfo = 0.12, depth = 0.5, gain = 0.05 } = {}) {
   const c = getCtx();
   const src = c.createBufferSource();
   src.buffer = noiseBuffer(c);
@@ -29,7 +29,7 @@ function bed({ v, level }, type, freq, { Q = 0.6, lfo = 0.12, depth = 0.5, gain 
 }
 
 /** Petit son : une suite de glissandos [fréquence de départ, d'arrivée, durée]. */
-function calls(level, notes, { type = 'sine', gain = 0.04, gap = 0.03 } = {}) {
+export function calls(level, notes, { type = 'sine', gain = 0.04, gap = 0.03 } = {}) {
   const c = getCtx();
   let t = c.currentTime + 0.02;
   for (const [from, to, dur] of notes) {
@@ -52,7 +52,8 @@ function calls(level, notes, { type = 'sine', gain = 0.04, gap = 0.03 } = {}) {
   }
 }
 
-const EVENTS = {
+/** Petits événements au hasard : (level) => void. */
+export const EVENTS = {
   bird(level) {
     const f = between(2200, 3600);
     const n = Math.round(between(2, 5));
@@ -101,7 +102,8 @@ const EVENTS = {
   },
 };
 
-const PLACES = {
+/** Lieux : `beds` lance le fond, `events` : [événement, attente la plus courte, la plus longue] en secondes. */
+export const PLACES = {
   foret: { beds: (l) => bed(l, 'bandpass', 480, { gain: 0.05 }), events: [['bird', 1.6, 5]] },
   village: { beds: (l) => bed(l, 'lowpass', 260, { gain: 0.09, lfo: 0.4 }), events: [['crackle', 0.4, 1.4], ['bird', 5, 11]] },
   source: { beds: (l) => { bed(l, 'bandpass', 1500, { Q: 0.4, gain: 0.03, lfo: 0.5, depth: 0.35 }); bed(l, 'bandpass', 620, { Q: 0.7, gain: 0.04, lfo: 0.27 }); }, events: [['drip', 0.8, 2.6], ['chime', 5, 10]] },

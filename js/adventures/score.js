@@ -1,6 +1,8 @@
 // Petite écriture musicale pour les aventures : des mélodies tapées en texte, jouées par plusieurs instruments.
 //   tune('D4:2 F4 G4:3 -')   → note[:durée], « - » = silence ; les durées sont en pulsations.
-//   modeTune('re', 62, '1:2 3 5:3') → degrés d'un mode (8 = octave, 0 = la note juste sous la tonique).
+//   modeTune('re', 62, '1:2 3 5:3') → degrés d'un mode (dans une gamme de 7 notes, 8 = octave ; de 5 notes, 6 = octave ;
+//                              0 = la note juste sous la tonique).
+//   tune('D4~E4:2')          → la note glisse de Ré à Mi (si l'instrument sait le faire : option `to`).
 //   hits('X-xx-x')           → percussions : X = accent, x = coup léger.
 import { parseNote, noteToMidi } from '../music.js';
 import { playInstrument } from '../instruments.js';
@@ -20,7 +22,8 @@ function parse(text, toMidi) {
     const [name, len = '1'] = token.split(':');
     const beats = Number(len);
     if (!(beats > 0)) throw new Error(`Durée invalide : ${token}`);
-    if (name !== '-') notes.push({ midi: toMidi(name), at, len: beats });
+    const [from, to] = name.split('~');
+    if (name !== '-') notes.push({ midi: toMidi(from), at, len: beats, ...(to && { to: toMidi(to) }) });
     at += beats;
   }
   notes.beats = at;
@@ -33,7 +36,9 @@ export function modeTune(mode, tonic, text) {
   return parse(text, (d) => {
     const i = Number(d) - 1;
     if (!Number.isInteger(i)) throw new Error(`Degré invalide : ${d}`);
-    return tonic + MODES[mode][((i % 7) + 7) % 7] + 12 * Math.floor(i / 7);
+    const scale = MODES[mode];
+    const n = scale.length;
+    return tonic + scale[((i % n) + n) % n] + 12 * Math.floor(i / n);
   });
 }
 
@@ -89,7 +94,7 @@ export function playScore(score, { delay = 0 } = {}) {
     for (const n of p.notes) {
       const vel = (p.vel ?? 0.75) * (n.vel ?? 1);
       for (const [i, k] of (score.echo ? [1, 0.38, 0.15] : [1]).entries()) {
-        playInstrument(p.instrument, n.midi, { delay: delay + (n.at + i * (score.echo || 0)) * pulse, dur: n.len * pulse * 0.95, vel: vel * k });
+        playInstrument(p.instrument, n.midi, { delay: delay + (n.at + i * (score.echo || 0)) * pulse, dur: n.len * pulse * 0.95, vel: vel * k, ...(n.to != null && { to: n.to }) });
       }
     }
   }

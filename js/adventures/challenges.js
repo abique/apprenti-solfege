@@ -425,7 +425,7 @@ function rhythm(api, spec, level) {
     const pulse = pulseLen();
     const lead = bar; // une mesure pour se préparer
     status.textContent = `Prépare-toi… ${Array.from({ length: bar / group }, (_, i) => i + 1).join(', ')}…`;
-    for (let i = 0; i < lead + bar * REPEAT; i += group) playInstrument('tambour', i % bar ? 60 : 45, { delay: i * pulse, vel: 0.6, quiet: true });
+    for (let i = 0; i < lead + bar * REPEAT; i += group) playInstrument(spec.guide || 'tambour', i % bar ? 60 : 45, { delay: i * pulse, vel: 0.6, quiet: true });
     origin = getCtx().currentTime + 0.03 + lead * pulse;
     light(lead + bar * REPEAT, pulse, 30);
     api.later(() => { status.textContent = fr('À toi, tape !'); tapBtn.classList.add('ready'); }, lead * pulse * 1000 - 200);

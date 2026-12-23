@@ -1,0 +1,373 @@
+// Vérifie une aventure dans un vrai navigateur, sans rien installer (Node ≥ 22 et Chrome ou Chromium).
+//   node dev/aventure.mjs photos <id> [dossier]          planches d'images : carte, décors, personnages, chaque étape
+//   node dev/aventure.mjs jouer  <id> [étape] [niveau]   un robot joue les défis (avec des erreurs) et note les problèmes
+//   node dev/aventure.mjs sons   <id> [instrument…]      justesse et volume de chaque instrument du kit, à côté du piano
+//   node dev/aventure.mjs page   <route> <fichier.png> [LxH] [script.js]   une page, après un script facultatif
+// Chrome est lancé à part, avec un profil vide et temporaire, et l'appli est servie depuis ce dossier.
+// Le robot sait jouer les défis de challenges.js ; un défi inédit a le sien dans dev/robots/<type>.js (voir plus bas).
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:http';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const CHROMES = [process.env.CHROME, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Chromium.app/Contents/MacOS/Chromium',
+  '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser'];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const [command, ...args] = process.argv.slice(2);
+
+const server = createServer((req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^[/\\]+/, '') || 'index.html';
+  try {
+    const body = readFileSync(join(ROOT, path));
+    res.writeHead(200, { 'content-type': `${TYPES[extname(path)] || 'application/octet-stream'}; charset=utf-8`, 'cache-control': 'no-store' });
+    res.end(body);
+  } catch { res.writeHead(404); res.end(); }
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const BASE = `http://127.0.0.1:${server.address().port}/`;
+
+const exe = CHROMES.find((c) => c && existsSync(c));
+if (!exe) { console.error('Chrome introuvable : indiquer son chemin dans la variable CHROME.'); process.exit(1); }
+const profileDir = mkdtempSync(join(tmpdir(), 'solfege-chrome-'));
+const chrome = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profileDir}`, '--no-first-run', '--mute-audio', '--hide-scrollbars',
+  '--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', 'about:blank'],
+{ stdio: ['ignore', 'ignore', 'pipe'] });
+let closed = false;
+async function close() {
+  if (closed) return;
+  closed = true;
+  chrome.kill();
+  server.close();
+  await sleep(400);
+  rmSync(profileDir, { recursive: true, force: true, maxRetries: 8, retryDelay: 200 });
+}
+for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => close().then(() => process.exit(1)));
+
+// ---------- Protocole de Chrome ----------
+const wsUrl = await new Promise((ok, ko) => {
+  let log = '';
+  chrome.stderr.on('data', (d) => { log += d; const m = log.match(/ws:\/\/\S+/); if (m) ok(m[0]); });
+  setTimeout(() => ko(new Error(`Chrome ne répond pas : ${log}`)), 20000).unref();
+});
+const ws = new WebSocket(wsUrl);
+await new Promise((r) => { ws.onopen = r; });
+let lastId = 0;
+const waiting = new Map();
+const listeners = new Map();
+ws.onmessage = (e) => {
+  const m = JSON.parse(e.data);
+  if (m.id) { waiting.get(m.id)?.(m); waiting.delete(m.id); } else listeners.get(m.sessionId)?.(m);
+};
+const send = (method, params = {}, sessionId) => new Promise((ok, ko) => {
+  const id = ++lastId;
+  waiting.set(id, (m) => (m.error ? ko(new Error(`${method} : ${m.error.message}`)) : ok(m.result)));
+  ws.send(JSON.stringify({ id, method, params, sessionId }));
+});
+
+/** Un onglet dans son propre contexte : sauvegardes séparées, donc plusieurs étapes jouées en même temps. */
+async function tab({ width = 1100, height = 860, mobile = false } = {}) {
+  const { browserContextId } = await send('Target.createBrowserContext');
+  const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId });
+  const { sessionId: s } = await send('Target.attachToTarget', { targetId, flatten: true });
+  const problems = [];
+  listeners.set(s, ({ method, params }) => {
+    if (method === 'Runtime.exceptionThrown') problems.push(params.exceptionDetails.exception?.description || params.exceptionDetails.text);
+    if (method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(params.type)) problems.push(params.args.map((a) => a.value ?? a.description).join(' '));
+    if (method === 'Network.responseReceived' && params.response.status >= 400 && params.response.url.startsWith(BASE)) problems.push(`${params.response.status} ${params.response.url}`);
+  });
+  await Promise.all([send('Page.enable', {}, s), send('Runtime.enable', {}, s), send('Network.enable', {}, s)]);
+  const t = {
+    problems,
+    size: (w, h, m = false) => send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: m }, s),
+    async run(code) {
+      const r = await send('Runtime.evaluate', { expression: `(async () => { ${code} })()`, awaitPromise: true, returnByValue: true }, s);
+      if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+      return r.result.value;
+    },
+    async shot() { return (await send('Page.captureScreenshot', { format: 'png' }, s)).data; },
+    async open(url) { await send('Page.navigate', { url }, s); await sleep(700); },
+    close: () => send('Target.disposeBrowserContext', { browserContextId }),
+  };
+  await t.size(width, height, mobile);
+  return t;
+}
+
+// ---------- Aides dans la page (objet global T) ----------
+const HELPERS = `
+  const [store, avatars, advs, instruments, audio] = await Promise.all(['js/storage.js','js/avatars.js','js/adventures/index.js','js/instruments.js','js/audio.js'].map((f) => import(new URL(f, document.baseURI).href)));
+  const T = window.T = {
+    ...store, ...avatars, ...advs, ...instruments, ...audio, played: [],
+    sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+    text: (el) => (el?.textContent || '').replace(/\\u00a0/g, ' '),
+    all: (q) => [...document.querySelectorAll(q)],
+    btn: (label) => T.all('#app button').find((b) => T.text(b).includes(label)),
+    status: () => T.text(document.querySelector('.ex-stage .adv-ask')),
+    async until(test, ms = 20000) { const end = Date.now() + ms; while (Date.now() < end) { const v = test(); if (v) return v; await T.sleep(30); } throw new Error('attente trop longue : ' + test); },
+    async go(hash) { location.hash = hash; await T.sleep(350); },
+    /** Joueur de test : étapes déjà réussies, niveau du défi (0, 1 ou 2), compagnon et tenue. */
+    player({ done = {}, level = 0, companion = 'yuzu', accessory = 'none', stage = 1 } = {}) {
+      const p = T.makeProfile({ name: 'Test', companion });
+      p.companionStage = stage; p.accessory = accessory;
+      for (const [id, steps] of Object.entries(done)) p.adventures[id] = { done: steps };
+      T.store.add(p);
+      T.level = level;
+      return p;
+    },
+    async phase(adv, step, i) {
+      await T.go('#/adventure/' + adv); await T.go('#/adventure/' + adv + '/' + step);
+      if (i > 0) { while (T.btn('Continuer')) { T.btn('Continuer').click(); await T.sleep(20); } T.btn('Découvrir')?.click(); await T.sleep(120); }
+      if (i > 1) { T.btn('Relever').click(); await T.sleep(200); }
+    },
+  };
+  // Tout ce qui est joué passe ici : le robot « entend » les phrases (quiet : les notes des pads et les petits bruits).
+  for (const [name, play] of Object.entries(T.INSTRUMENTS)) T.INSTRUMENTS[name] = (midi, o = {}) => { T.played.push({ name, midi, quiet: !!o.quiet, at: performance.now() + (o.delay || 0) * 1000 }); return play(midi, o); };
+`;
+const ready = async (options) => { const t = await tab(options); await t.open(BASE); await t.run(HELPERS); return t; };
+
+// ---------- Robots : un par type de défi ----------
+// Un robot est une fonction (T, spec, level) => Promise, écrite dans la page ; il doit aussi se tromper au moins une fois.
+const ROBOTS = {
+  async quiz(T) {
+    while (document.querySelector('.dots')) {
+      const good = document.querySelector('.answer.good');
+      const b = T.all('.answer').find((x) => !x.disabled);
+      if (!good && b) b.click();
+      await T.sleep(120);
+    }
+  },
+  async exercise(T) {
+    while (document.querySelector('.dots')) {
+      const next = T.btn('Question suivante') || T.btn('Continuer');
+      const b = T.all('.ex-answers .answer, .pad').filter((x) => !x.disabled);
+      if (next) next.click(); else if (b.length) b[Math.floor(Math.random() * b.length)].click();
+      await T.sleep(250);
+    }
+  },
+  async echo(T, spec, level) {
+    const midis = spec.pads[level];
+    let failed = 0;
+    while (document.querySelector('.dots')) {
+      T.played.length = 0;
+      await T.until(() => T.status().startsWith('À toi') || !document.querySelector('.dots'), 30000);
+      const phrase = T.played.filter((n) => !n.quiet && n.name === spec.instrument).map((n) => n.midi);
+      if (!phrase.length) { await T.sleep(100); continue; }
+      const pads = T.all('.pad');
+      if (failed < 2) { failed++; pads[(midis.indexOf(phrase[0]) + 1) % pads.length].click(); } else for (const m of phrase) { pads[midis.indexOf(m)].click(); await T.sleep(50); }
+      await T.sleep(300);
+    }
+  },
+  async signs(T, spec, level) {
+    let failed = 0;
+    const code = Object.fromEntries(spec.signs.map((s) => [s.name, s.midi]));
+    const midis = spec.signs.slice(0, spec.count[level]).map((s) => s.midi).sort((a, b) => a - b);
+    let last = null;
+    while (document.querySelector('.dots')) {
+      const line = T.all('.sign-line .sign');
+      if (!line.length || line[0] === last) { await T.sleep(100); continue; }
+      last = line[0];
+      const notes = line.map((s) => code[s.title]);
+      if (failed < 3) { failed++; T.all('.pad')[(midis.indexOf(notes[0]) + 1) % midis.length].click(); await T.sleep(80); }
+      for (const m of notes) { T.all('.pad')[midis.indexOf(m)].click(); await T.sleep(50); }
+    }
+  },
+  async rhythm(T, spec) {
+    // Un premier essai sans rien taper, puis en rythme avec la lumière.
+    const pad = document.querySelector('.tap-pad');
+    let turns = 0, was = false;
+    new MutationObserver((ms) => {
+      const isReady = pad.classList.contains('ready');
+      if (isReady && !was) turns++;
+      was = isReady;
+      if (turns < 2 || !isReady) return;
+      for (const m of ms) if (m.target.classList.contains('now') && !(m.oldValue || '').includes('now') && m.target.classList.contains('on')) pad.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    }).observe(document.querySelector('.ex-stage'), { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+    await T.until(() => !document.querySelector('.dots'), 120000);
+  },
+  async compose(T, spec) {
+    const pick = (c) => T.all('.answer').find((b) => T.text(b).includes(c.name)).click();
+    const shape = spec.shape || Array.from({ length: spec.slots }, (_, i) => i);
+    const last = shape.at(-1);
+    const home = spec.cards.filter((c) => c.home), away = spec.cards.filter((c) => !c.home);
+    for (const end of [away[0], home[0]]) {
+      T.all('.slot.full:not(.repeat)').forEach((s) => s.click());
+      for (let i = 0; i < spec.slots; i++) { pick(i === last ? end : (end === home[0] ? home : away)[(i + 1) % 2]); await T.sleep(60); }
+      const bubble = document.querySelector('.bubble');
+      const before = bubble.textContent;
+      T.all('.btn.big.good').at(-1).click();
+      await T.until(() => bubble.textContent !== before, 90000);
+    }
+    await T.until(() => !T.btn(spec.doneLabel.replace(/\\u00a0/g, ' ')).hidden, 5000);
+    T.btn(spec.doneLabel).click();
+  },
+};
+
+const catalogue = async () => { const t = await ready(); const list = await t.run('return T.ADVENTURES.map((a) => ({ id: a.id, title: a.title, steps: a.steps.map((s) => ({ id: s.id, name: s.name, type: s.challenge.type })) }));'); await t.close(); return list; };
+async function find(id) {
+  const adv = (await catalogue()).find((a) => a.id === id);
+  if (!adv) throw new Error(`Aventure inconnue ou en préparation : ${id}`);
+  return adv;
+}
+
+// ---------- Commandes ----------
+/** Assemble des images [nom, données, largeur] en une planche de 1500 px. */
+async function sheet(images, file) {
+  const t = await tab({ width: 1500, height: 400 });
+  await t.run(`document.body.style.cssText = 'margin:0;background:#fff;font:600 13px sans-serif'; document.body.innerHTML = '<div style="display:flex;flex-wrap:wrap;gap:8px;padding:8px;align-items:flex-start"></div>';`);
+  for (const [name, data, w] of images) await t.run(`const f = document.createElement('div'); f.style.width = '${w}px'; f.innerHTML = ${JSON.stringify(`<div>${name}</div>`)}; const i = new Image(); i.style.width = '100%'; i.src = 'data:image/png;base64,${data}'; f.append(i); document.body.firstChild.append(f); await i.decode();`);
+  await t.size(1500, await t.run('return document.documentElement.scrollHeight;'));
+  await sleep(100);
+  writeFileSync(file, Buffer.from(await t.shot(), 'base64'));
+  await t.close();
+  console.log(file);
+}
+
+const commands = {
+  async photos(id, out = join(tmpdir(), `aventure-${id}`)) {
+    const adv = await find(id);
+    const all = JSON.stringify({ [id]: adv.steps.map((s) => s.id) });
+    mkdirSync(out, { recursive: true });
+    const jobs = [];
+    // Dessins : décors avec leur personnage, souvenirs, tenue sur les douze compagnons.
+    jobs.push((async () => {
+      const t = await ready({ width: 1180, height: 900 });
+      const draw = async (html, file) => {
+        await t.size(1180, 900);
+        await t.run(`T.player(); document.getElementById('app').innerHTML = ${html}; window.scrollTo(0, 0);`);
+        await t.size(1180, Math.max(300, await t.run(`return Math.ceil(document.getElementById('app').firstElementChild.getBoundingClientRect().bottom + 12);`)));
+        await sleep(150);
+        writeFileSync(join(out, file), Buffer.from(await t.shot(), 'base64'));
+        console.log(join(out, file));
+      };
+      const a = `T.ADVENTURE_BY_ID['${id}']`;
+      await draw(`'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' + ${a}.steps.map((s) => '<div class="adv-scene" style="height:260px"><div class="adv-scene-art">' + s.scene + '</div><div class="adv-actor friend">' + T.creatureSVG('yuzu', { mood: 'happy' }) + '</div><div class="adv-actor who">' + T.creatureSVG(s.who.creature, { size: '100%' }) + '</div></div>').join('') + '</div>'`, 'decors.png');
+      await draw(`'<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;background:#fff;padding:8px">' + ${a}.steps.map((s) => '<div>' + s.souvenir.icon + '</div>').join('') + '<div style="background:' + ${a}.color + ';color:#fff;border-radius:20px">' + ${a}.icon + '</div>' + ${a}.steps.slice(0, 5).map((s) => '<div>' + T.creatureSVG(s.who.creature, { mood: 'sad', size: '100%' }) + '</div>').join('') + T.CREATURES.map((c, i) => '<div>' + T.creatureSVG(c.id, { accessory: ${a}.reward.accessory, mood: i % 2 ? 'happy' : 'idle', size: '100%', stage: i % 4 }) + '</div>').join('') + '</div>'`, 'dessins.png');
+      await t.close();
+    })());
+    // Carte au départ, en route et à l'arrivée, sur ordinateur, tablette et téléphone.
+    jobs.push((async () => {
+      const shots = await Promise.all([['départ', 0, 1100, 860], ['arrivée', 99, 1100, 860], ['en route', 3, 800, 1100], ['téléphone', 1, 375, 812]].map(async ([name, n, w, h]) => {
+        const t = await ready({ width: w, height: h, mobile: w < 500 });
+        await t.run(`T.player({ done: { ${id}: ${JSON.stringify(adv.steps.slice(0, n).map((s) => s.id))} } }); await T.go('#/adventure/${id}'); await T.sleep(900);`);
+        const img = await t.shot();
+        await t.close();
+        return [name, img, { 1100: 734, 800: 480, 375: 300 }[w]];
+      }));
+      await sheet(shots, join(out, 'carte.png'));
+    })());
+    // Chaque étape : rencontre, découverte, défi, sur ordinateur et téléphone.
+    for (const [k, step] of adv.steps.entries()) jobs.push((async () => {
+      const shots = await Promise.all([[1100, 860], [375, 812]].map(async ([w, h]) => {
+        const t = await ready({ width: w, height: h, mobile: w < 500 });
+        await t.run(`T.player({ done: ${all} });`);
+        const imgs = [];
+        for (const i of [0, 1, 2]) {
+          await t.size(w, h, w < 500);
+          await t.run(`await T.phase('${id}', '${step.id}', ${i}); await T.sleep(${i === 2 ? 1200 : 500}); window.scrollTo(0, 0);`);
+          const over = await t.run('return document.documentElement.scrollWidth - innerWidth;');
+          if (over > 0) console.log(`⚠️ ${step.id} : la page dépasse de ${over} px en largeur (${w} px, phase ${i})`);
+          if (i === 1 || w < 500) await t.size(w, Math.min(2200, Math.max(h, await t.run('return document.documentElement.scrollHeight;'))), w < 500);
+          imgs.push([`${w} px · ${['rencontre', 'découverte', 'défi'][i]}`, await t.shot(), w < 500 ? 239 : 734]);
+        }
+        if (t.problems.length) console.log(`⚠️ ${step.id} :`, [...new Set(t.problems)].join('\n'));
+        await t.close();
+        return imgs;
+      }));
+      await sheet(shots.flat(), join(out, `etape-${k + 1}-${step.id}.png`));
+    })());
+    await Promise.all(jobs);
+  },
+
+  async jouer(id, only, level = '') {
+    const adv = await find(id);
+    const steps = adv.steps.filter((s) => !only || only === 'tout' || s.id === only);
+    const levels = level === '' ? [0, 2] : [Number(level)];
+    let bad = 0;
+    await Promise.all(steps.flatMap((step) => levels.map(async (lvl) => {
+      const t = await ready();
+      const own = join(ROOT, 'dev/robots', `${step.type}.js`);
+      const robot = ROBOTS[step.type] ? `{ ${ROBOTS[step.type].toString()} }.${step.type}` : existsSync(own) ? null : undefined;
+      const t0 = Date.now();
+      let r;
+      try {
+        if (robot === undefined) throw new Error(`pas de robot pour « ${step.type} » : écrire dev/robots/${step.type}.js (export default async (T, spec, level) => …)`);
+        // Le niveau du défi vient de l'exercice proche : on met l'enfant à ce niveau partout.
+        r = await t.run(`
+          const p = T.player({ done: { ${id}: ${JSON.stringify(adv.steps.slice(0, adv.steps.indexOf(step)).map((s) => s.id))} } });
+          const [{ CATEGORIES }, { getTrack }] = await Promise.all(['js/exercises/index.js', 'js/adaptive.js'].map((f) => import(new URL(f, document.baseURI).href)));
+          for (const c of CATEGORIES) getTrack(p, c.id).level = Math.min(c.levels.length - 1, Math.ceil((${lvl} * c.levels.length) / 3));
+          const adv = T.ADVENTURE_BY_ID['${id}'], step = adv.steps.find((s) => s.id === '${step.id}');
+          await T.phase('${id}', '${step.id}', 2);
+          const says = []; new MutationObserver(() => says.push(T.text(document.querySelector('.bubble')))).observe(document.querySelector('.bubble'), { childList: true });
+          const robot = ${robot ? `({ ${ROBOTS[step.type].toString()} }).${step.type}` : `(await import(new URL('dev/robots/${step.type}.js', document.baseURI).href)).default`};
+          let stop; const late = new Promise((_, ko) => { stop = setTimeout(() => ko(new Error('défi pas terminé après 150 s ; bulle : ' + says.at(-1))), 150000); });
+          await Promise.race([robot(T, step.challenge, ${lvl}), late]); clearTimeout(stop);
+          await T.until(() => document.querySelector('.adv-award'), 8000);
+          return { title: T.text(document.querySelector('.adv-award h2')), says: [...new Set(says)].slice(0, 8) };`);
+      } catch (e) { r = { error: e.message.split('\n')[0] }; }
+      const problems = [...new Set(t.problems)];
+      if (r.error || problems.length) bad++;
+      console.log(`${r.error || problems.length ? '✖' : '✔'} ${step.id} (${step.type}, niveau ${lvl}) en ${((Date.now() - t0) / 1000).toFixed(0)} s : ${r.error || r.title}${r.says ? `\n    ${r.says.join(' · ')}` : ''}${problems.length ? `\n    ⚠️ ${problems.join('\n    ')}` : ''}`);
+      await t.close();
+    })));
+    if (bad) process.exitCode = 1;
+  },
+
+  async sons(id, ...names) {
+    const t = await tab();
+    await t.open(BASE);
+    // On écoute la sortie de l'appli, après le compresseur.
+    const rows = await t.run(`
+      const R = { chunks: [], on: false };
+      const connect = AudioNode.prototype.connect;
+      AudioNode.prototype.connect = function (d, ...a) {
+        const r = connect.call(this, d, ...a);
+        if (d === this.context.destination && !R.tap) { const c = R.c = this.context; R.tap = c.createScriptProcessor(4096, 1, 1); R.tap.onaudioprocess = (e) => { if (R.on) R.chunks.push(new Float32Array(e.inputBuffer.getChannelData(0))); }; connect.call(this, R.tap); const g = c.createGain(); g.gain.value = 0; connect.call(R.tap, g); connect.call(g, c.destination); }
+        return r;
+      };
+      const [A, I, Adv] = await Promise.all(['js/audio.js', 'js/instruments.js', 'js/adventures/index.js'].map((f) => import(new URL(f, document.baseURI).href)));
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const kitFile = await fetch('js/adventures/kits/${id}.js'); const src = kitFile.ok ? await kitFile.text() : '';
+      const base = ['piano', 'harpe', 'tambour'];
+      const kit = Object.keys(I.INSTRUMENTS).filter((n) => !base.includes(n) && new RegExp('\\\\b' + n + '\\\\b').test(src));
+      const wanted = ${JSON.stringify(names)}.length ? ${JSON.stringify(names)} : [...base, ...kit];
+      A.getCtx(); await sleep(400);
+      const rec = async (fn, ms) => { A.stopMusic(); await sleep(250); R.chunks = []; R.on = true; fn(); await sleep(ms); R.on = false; const x = new Float32Array(R.chunks.reduce((s, c) => s + c.length, 0)); let o = 0; for (const c of R.chunks) { x.set(c, o); o += c.length; } return x; };
+      const db = (v) => +(20 * Math.log10(v + 1e-9)).toFixed(1);
+      const rms = (x) => { const w = Math.round(R.c.sampleRate * 0.1); let best = 0; for (let i = 0; i + w < x.length; i += w >> 1) { let s = 0; for (let k = 0; k < w; k++) s += x[i + k] ** 2; best = Math.max(best, Math.sqrt(s / w)); } return db(best); };
+      const cents = (x, f) => { const sr = R.c.sampleRate; let st = 0; while (st < x.length && Math.abs(x[st]) < 0.01) st++; st += Math.round(sr * 0.15); const N = 8192, m = 8, p = sr / f; const ac = (l) => { let s = 0, a = 0, b = 0; for (let i = 0; i < N; i++) { const u = x[st + i] || 0, v = x[st + i + l] || 0; s += u * v; a += u * u; b += v * v; } return s / Math.sqrt(a * b + 1e-12); }; let best = [-2, 0]; for (let l = Math.floor(p * m * 0.95); l <= Math.ceil(p * m * 1.05); l++) { const v = ac(l); if (v > best[0]) best = [v, l]; } return [Math.round(1200 * Math.log2(sr * m / best[1] / f)), +best[0].toFixed(2)]; };
+      const out = [];
+      for (const n of wanted) for (const m of [45, 60, 67, 74]) {
+        const x = await rec(() => I.playInstrument(n, m, { dur: 0.9, vel: 0.8 }), 1100);
+        const [c, sure] = cents(x, 440 * 2 ** ((m - 69) / 12));
+        out.push({ instrument: n, midi: m, volume_dB: rms(x), pointe_dB: db(x.reduce((a, v) => Math.max(a, Math.abs(v)), 0)), ecart_cents: sure > 0.8 ? c : '(pas de hauteur nette)' });
+      }
+      return out;`);
+    console.table(rows);
+    console.log('Repères : volume entre -20 et -11 dB comme le piano et la harpe ; écart de moins de 8 cents pour un instrument mélodique ; pointe sous -1 dB.');
+    if (t.problems.length) console.log('⚠️', [...new Set(t.problems)].join('\n'));
+  },
+
+  async page(route, file, size = '1100x860', script) {
+    const [w, h] = size.split('x').map(Number);
+    const t = await ready({ width: w, height: h, mobile: w < 500 });
+    if (route !== '-') await t.run(`if (!T.store.profile) T.player(); await T.go(${JSON.stringify(route)}); await T.sleep(500);`);
+    if (script) console.log(await t.run(readFileSync(script, 'utf8')) ?? '');
+    writeFileSync(file, Buffer.from(await t.shot(), 'base64'));
+    console.log(file, t.problems.length ? `⚠️ ${[...new Set(t.problems)].join('\n')}` : '');
+  },
+};
+
+try {
+  if (!commands[command]) throw new Error('Usage : node dev/aventure.mjs photos|jouer|sons <aventure> … (voir le début du fichier)');
+  await commands[command](...args);
+} catch (e) {
+  console.error(e.message);
+  process.exitCode = 1;
+} finally {
+  await close();
+}
+process.exit();

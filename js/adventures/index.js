@@ -1,20 +1,28 @@
-// Catalogue des aventures. Pour en ajouter une : créer un fichier comme gaule.js, puis l'inscrire dans ADVENTURES
-// (et dans CORE de sw.js pour le hors-ligne). Le moteur (js/screens/adventure.js) fait tout le reste.
+// Catalogue des aventures. Pour en ajouter une : créer <id>.js (l'histoire) et kits/<id>.js (ses instruments, ses bruits…),
+// puis l'inscrire dans ADVENTURES (et ses fichiers dans CORE de sw.js pour le hors-ligne). Le moteur
+// (js/screens/adventure.js) fait tout le reste. Une aventure en préparation exporte null : elle reste dans « Bientôt ».
 import gaule from './gaule.js';
 import egypte from './egypte.js';
+import japon from './japon.js';
+import bibliotheque from './bibliotheque.js';
+import squelettes from './squelettes.js';
+import amerique from './amerique.js';
+import grece from './grece.js';
+import inde from './inde.js';
 
-export const ADVENTURES = [gaule, egypte];
+export const ADVENTURES = [gaule, egypte, japon, bibliotheque, squelettes, amerique, grece, inde].filter(Boolean);
 export const ADVENTURE_BY_ID = Object.fromEntries(ADVENTURES.map((a) => [a.id, a]));
 
 /** Idées d'aventures en préparation, montrées en silhouette dans la liste. */
-export const COMING = [
-  { emoji: '🌸', title: 'Voyage au Japon' },
-  { emoji: '📚', title: 'La bibliothèque enchantée' },
-  { emoji: '💀', title: 'Le bal des squelettes' },
-  { emoji: '🪶', title: 'Les flûtes d’Amérique du Nord' },
-  { emoji: '🏛️', title: 'La Grèce des Muses' },
-  { emoji: '🪷', title: 'L’Inde des ragas' },
+const IDEAS = [
+  { id: 'japon', emoji: '🌸', title: 'Voyage au Japon' },
+  { id: 'bibliotheque', emoji: '📚', title: 'La bibliothèque enchantée' },
+  { id: 'squelettes', emoji: '💀', title: 'Le bal des squelettes' },
+  { id: 'amerique', emoji: '🪶', title: 'Les flûtes d’Amérique du Nord' },
+  { id: 'grece', emoji: '🏛️', title: 'La Grèce des Muses' },
+  { id: 'inde', emoji: '🪷', title: 'L’Inde des ragas' },
 ];
+export const COMING = IDEAS.filter((x) => !ADVENTURE_BY_ID[x.id]);
 
 const FIRST_BONUS = 5; // ♪ offertes la première fois qu'on réussit une étape
 

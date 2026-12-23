@@ -1,6 +1,7 @@
 // Mémoire musicale : une phrase qui s'allonge d'une note à chaque réussite. Niveaux, sons et records.
 // Certains sons et une gamme se gagnent dans les aventures (unlock : aventure et étape).
 import { ADVENTURE_BY_ID, isStepDone } from './adventures/index.js';
+import { KIT_MEMORY } from './adventures/kit.js';
 
 export const START_LENGTH = 2;
 export const LIVES = 3; // la troisième erreur termine la partie
@@ -10,6 +11,7 @@ export const MEMORY_LEVELS = [
   { id: 'oreille', name: 'À l’oreille', desc: '5 notes ; seule la première s’allume', midis: [60, 62, 64, 67, 69], lights: 'first', color: '#5cbdf0' },
   { id: 'gamme', name: 'Toute la gamme', desc: '8 notes, de Do à Do', midis: [60, 62, 64, 65, 67, 69, 71, 72], lights: 'first', color: '#9d87ff' },
   { id: 'mystere', name: 'La gamme mystérieuse', desc: '7 notes, avec Ré♭ et La♭', midis: [60, 61, 64, 65, 67, 68, 71], flats: true, lights: 'first', color: '#8a6be0', unlock: ['egypte', 'pyramide'] },
+  ...KIT_MEMORY.levels,
 ];
 
 export const MEMORY_SOUNDS = [
@@ -18,6 +20,7 @@ export const MEMORY_SOUNDS = [
   { id: 'flute', name: 'Flûte de Pan', unlock: ['gaule', 'source'] },
   { id: 'harpe', name: 'Harpe', unlock: ['egypte', 'port'] },
   { id: 'luth', name: 'Luth', unlock: ['egypte', 'pyramide'] },
+  ...KIT_MEMORY.sounds,
 ];
 
 const place = ([adv, step]) => ({ adv: ADVENTURE_BY_ID[adv], step: ADVENTURE_BY_ID[adv].steps.find((s) => s.id === step) });

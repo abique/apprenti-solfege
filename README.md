@@ -88,6 +88,7 @@ js/avatars.js                  Créatures SVG : stades, pouvoirs et tenues
 js/companion.js                Évolution du compagnon : calcul du stade, cérémonie
 js/staff.js, js/piano.js       Portée SVG et clavier tactile
 js/adventures/*.js             Une aventure par fichier (+ index.js, score.js : mélodies en texte, challenges.js : types de défis)
+js/adventures/kits/*.js        Ce que chaque aventure ajoute : instruments, gammes, bruits, tenue, défi inédit
 js/instruments.js              Lyre, harpe, luth, flûte de Pan, chalumeau, carnyx, trompette, bourdon, percussions
 js/ambience.js                 Bruits de décor (forêt, source, forge, Nil, désert…)
 js/memory.js                   Mémoire musicale : niveaux, sons à gagner, records
@@ -99,19 +100,17 @@ music/*.abc                    Partitions du domaine public (format ABC)
 vendor/                        abcjs (licence MIT)
 dev/check-music.html           Vérification des partitions (outil de développement)
 dev/compagnons.html            Aperçu des évolutions et pouvoirs des compagnons
+dev/aventure.mjs               Photos, robot joueur et mesure des sons d'une aventure (dev/robots : un robot par défi inédit)
+docs/aventures/                Guide pour écrire une aventure ; plan et sources de chacune
 sw.js, manifest.webmanifest    Mode hors ligne et installation
 tests/                         Tests unitaires (Node ≥ 20) : npm test
 ```
 
 Pour ajuster la difficulté, il suffit de modifier le tableau `LEVELS` en haut de chaque fichier d'exercice (notes, intervalles, tolérance de justesse en cents pour le chant, petits conseils affichés par le compagnon).
 
-**Ajouter une aventure** : tout le contenu tient dans un fichier de données, le moteur ne change pas.
+**Ajouter une aventure** : tout tient dans deux fichiers, le moteur ne change pas. L'histoire est dans `js/adventures/<id>.js` (carte, étapes, mélodies en texte, défis) ; ses instruments, ses gammes, ses bruits de décor, sa tenue et son défi inédit sont dans `js/adventures/kits/<id>.js`. Le guide complet est dans [docs/aventures/GUIDE.md](docs/aventures/GUIDE.md). Ensuite, l'inscrire dans `ADVENTURES` (`js/adventures/index.js`) et ajouter ses deux fichiers à `CORE` dans `sw.js`.
 
-1. Copier la structure de `js/adventures/gaule.js` ou `egypte.js` : `map` (dessin 680 × 340 ; les groupes `.map-before` et `.map-after` ne se voient qu'avant ou après la fin de l'aventure), puis les `steps`, avec pour chacune sa position `pos` sur la carte (en %), son décor `scene`, son personnage `who`, son histoire `story`, sa découverte `discover`, son défi `challenge` et son `souvenir`. `{ami}` est remplacé par le nom du compagnon.
-2. Choisir les défis parmi ceux de `challenges.js` : `quiz` (écouter et choisir), `exercise` (un exercice de l'appli joué par un autre instrument), `echo` (rejouer une phrase), `rhythm` (taper un rythme ; `bar` et `group` donnent la mesure, 6 et 3 par défaut), `signs` (déchiffrer un code, dans les deux sens), `compose` (assembler des phrases ; `tonic` est la note « maison », `shape` fait revenir des phrases, par exemple `[0, 1, 2, 1, 0]`).
-3. Écrire les mélodies en texte (`tune('D4:2 F4 | A4:3')`, `modeTune('re', 62, '1 2 3:2')`, `hits('X-xx-x')`). `swell(phrase, 0.2, 1)` fait un crescendo, et `echo` dans une partition répète chaque note. Une nouvelle gamme s'ajoute dans `MODES` (`score.js`), un nouvel instrument dans `instruments.js`, une nouvelle ambiance dans `ambience.js`.
-4. L'inscrire dans `ADVENTURES` (`js/adventures/index.js`), ajouter le fichier à `CORE` dans `sw.js`, et sa tenue de récompense dans `ACCESSORIES` (`js/avatars.js`, avec `adventure: '<id>'`).
-5. `npm test` vérifie que chaque étape est complète et jouable aux trois niveaux.
+`npm test` vérifie que chaque étape est complète et jouable aux trois niveaux, et `node dev/aventure.mjs photos|jouer|sons <id>` la montre, la joue et l'écoute dans un vrai navigateur (Node ≥ 22 et Chrome).
 
 **Ajouter un morceau à la Salle de concert** : écrire `music/<id>.abc` (deux voix `RH` / `LH`, voir les fichiers existants), l'ajouter dans `js/library/catalog.js` et dans la liste `MUSIC` de `sw.js` (pour le hors-ligne), puis ouvrir <http://localhost:8765/dev/check-music.html> : la page vérifie chaque partition (présence dans `sw.js`, avertissements, durée de chaque mesure, même nombre de mesures aux deux mains).
 

@@ -31,8 +31,8 @@ export const ACCESSORIES = [
   { id: 'crown', name: 'Couronne', need: 300 },
   { id: 'halo', name: 'Arc-en-ciel', need: 450 },
   // Tenues gagnées en terminant une aventure (voir js/adventures/).
-  { id: 'torque', name: 'Torque celte', need: 0, adventure: 'gaule' },
-  { id: 'nemes', name: 'Némès', need: 0, adventure: 'egypte' },
+  { id: 'torque', name: 'Torque celte', need: 0, adventure: 'gaule', onBody: true },
+  { id: 'nemes', name: 'Némès', need: 0, adventure: 'egypte', coversEyes: true },
 ];
 
 function mix(hex, amt) {
@@ -179,7 +179,7 @@ function accessory(id) {
         + `<circle cx="60" cy="38" r="6" fill="#e8604f" stroke="${edge}" stroke-width="1.8"/><circle cx="58" cy="36" r="1.8" fill="#fff" opacity=".8"/></g>`;
     }
     default:
-      return '';
+      return ACCESSORIES.find((a) => a.id === id)?.svg || ''; // tenue apportée par le kit d'une aventure
   }
 }
 
@@ -368,9 +368,10 @@ export function creatureSVG(id, { mood = 'idle', accessory: acc = (typeof id ===
   if (pw.singing) parts.push(powerSinging(pw.singing));
   if (c.front) parts.push(c.front);
   // Lunettes et collier suivent le visage et le ventre, qui ne montent pas ; les autres tenues suivent la tête.
-  parts.push(acc === 'glasses' || acc === 'torque' ? accessory(acc) : up(accessory(acc)));
+  const wear = ACCESSORIES.find((a) => a.id === acc);
+  parts.push(acc === 'glasses' || wear?.onBody ? accessory(acc) : up(accessory(acc)));
   // Les yeux de la grenouille sont en haut de la tête : ils dépassent de la coiffe.
-  if (frog && acc === 'nemes') parts.push(up([40, 80].map((x) => `<circle cx="${x}" cy="40" r="15" fill="${c.body}" stroke="${line}" stroke-width="2.4"/>`).join('') + eyesSvg));
+  if (frog && wear?.coversEyes) parts.push(up([40, 80].map((x) => `<circle cx="${x}" cy="40" r="15" fill="${c.body}" stroke="${line}" stroke-width="2.4"/>`).join('') + eyesSvg));
 
   let inner = parts.join('');
   // Plus il évolue, plus il est grand (on agrandit depuis les pieds).

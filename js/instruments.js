@@ -61,25 +61,25 @@ export function noiseBuffer(c) {
   return noiseBuf;
 }
 
-function osc(c, type, freq) {
+export function osc(c, type, freq) {
   const o = c.createOscillator();
   o.type = type;
   o.frequency.value = freq;
   return o;
 }
-function gain(c, value) {
+export function gain(c, value) {
   const g = c.createGain();
   g.gain.value = value;
   return g;
 }
-function filter(c, type, freq, Q = 0.7) {
+export function filter(c, type, freq, Q = 0.7) {
   const f = c.createBiquadFilter();
   f.type = type;
   f.frequency.value = freq;
   f.Q.value = Q;
   return f;
 }
-function noise(c) {
+export function noise(c) {
   const s = c.createBufferSource();
   s.buffer = noiseBuffer(c);
   s.loop = true;
@@ -87,8 +87,11 @@ function noise(c) {
   return s;
 }
 
-/** Prépare une voix, laisse `build` brancher ses sons, puis la programme. */
-function voice({ delay = 0, quiet = false, kind = 'music' }, length, build) {
+/**
+ * Prépare une voix de `length` secondes, laisse `build(c, t0, env, add)` brancher ses sons sur `env`, puis la programme.
+ * add.source(...) : ce qui démarre et s'arrête (oscillateurs, bruit) ; add.node(...) : le reste (filtres, gains).
+ */
+export function voice({ delay = 0, quiet = false, kind = 'music' }, length, build) {
   const c = getCtx();
   const t0 = c.currentTime + 0.03 + delay;
   const v = makeVoice(kind);
@@ -104,9 +107,12 @@ function voice({ delay = 0, quiet = false, kind = 'music' }, length, build) {
   return t0;
 }
 
-/** Fabrique un instrument à cordes pincées. `ring` : résonance après la note ; `body` : timbre de la caisse. */
-function plucked(name, { level, ring, max, body = null }) {
-  return (midi, { dur = 1.4, vel = 0.75, ...opts } = {}) => {
+/**
+ * Fabrique un instrument à cordes pincées, d'après les réglages STRINGS[name].
+ * `ring` : résonance après la note ; `body` : timbre de la caisse. L'option `to` fait glisser la note vers une autre.
+ */
+export function plucked(name, { level, ring, max, body = null }) {
+  return (midi, { dur = 1.4, vel = 0.75, to = midi, ...opts } = {}) => {
     const length = Math.max(1.2, Math.min(max, dur + ring));
     return voice(opts, length, (c, t0, env, add) => {
       const key = `${name}${midi}`;
@@ -118,6 +124,10 @@ function plucked(name, { level, ring, max, body = null }) {
       }
       const s = c.createBufferSource();
       s.buffer = pluckCache.get(key);
+      if (to !== midi) {
+        s.playbackRate.setValueAtTime(1, t0 + dur * 0.25);
+        s.playbackRate.exponentialRampToValueAtTime(2 ** ((to - midi) / 12), t0 + dur * 0.6);
+      }
       env.gain.setValueAtTime(vel * level, t0);
       env.gain.setTargetAtTime(0, t0 + length - 0.25, 0.06);
       if (body) {
@@ -129,6 +139,12 @@ function plucked(name, { level, ring, max, body = null }) {
       add.source(s);
     });
   };
+}
+
+/** Fait glisser une fréquence d'une note à une autre (glissando, vibrato lent), pour l'option `to`. */
+export function glide(param, midi, to, t0, dur) {
+  param.setValueAtTime(freqOfMidi(midi), t0 + dur * 0.25);
+  param.exponentialRampToValueAtTime(freqOfMidi(to), t0 + dur * 0.6);
 }
 
 /** Réglages des cordes, pour pluckSamples. */

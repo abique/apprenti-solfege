@@ -5,12 +5,14 @@ import { freqOfMidi, midiOfFreq, midiToFlat, noteName, noteToMidi } from '../js/
 import { pluckSamples, STRINGS } from '../js/instruments.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { INSTRUMENTS } from '../js/instruments.js';
-import { tune, modeTune, hits, join, loop, scoreBeats, swell } from '../js/adventures/score.js';
+import { MODES, tune, modeTune, hits, join, loop, scoreBeats, swell } from '../js/adventures/score.js';
 import { ADVENTURES, adventureState, canEnter, completeStep, currentStep, isAdventureDone } from '../js/adventures/index.js';
 import { CHALLENGES, judgeTaps, randomPhrase, recipeScore, signLine } from '../js/adventures/challenges.js';
 import { CATEGORIES } from '../js/exercises/index.js';
 import { ACCESSORIES, creatureSVG } from '../js/avatars.js';
 import { makeProfile } from '../js/storage.js';
+import { EVENTS, PLACES } from '../js/ambience.js';
+import { MEMORY_LEVELS, MEMORY_SOUNDS } from '../js/memory.js';
 
 test('lyre, harpe et luth : chaque corde sonne juste (à 8 centièmes de demi-ton près)', () => {
   for (const [name, string] of Object.entries(STRINGS)) for (const sr of [44100, 48000]) {
@@ -123,15 +125,16 @@ const checkScore = (score, where) => {
 
 test('aventures : chaque étape est complète et jouable à tous les niveaux', () => {
   assert.equal(new Set(ADVENTURES.map((a) => a.id)).size, ADVENTURES.length);
-  const ambiences = readFileSync(new URL('../js/ambience.js', import.meta.url), 'utf8');
   for (const adv of ADVENTURES) {
     for (const key of ['title', 'subtitle', 'color', 'icon', 'intro', 'outro', 'bag', 'map']) assert.ok(adv[key], `${adv.id} : ${key}`);
     assert.equal(new Set(adv.steps.map((s) => s.id)).size, adv.steps.length);
     assert.equal(ACCESSORIES.find((a) => a.id === adv.reward.accessory)?.adventure, adv.id);
+    assert.ok(creatureSVG('kero', { accessory: adv.reward.accessory }).length > creatureSVG('kero').length, `${adv.id} : tenue sans dessin`);
     for (const s of adv.steps) {
       const where = `${adv.id}/${s.id}`;
       for (const key of ['name', 'learn', 'pos', 'color', 'scene', 'win']) assert.ok(s[key], `${where} : ${key}`);
-      assert.match(ambiences, new RegExp(`\\b${s.ambience}: \\{ beds`), `${where} : ambiance ${s.ambience}`);
+      assert.ok(PLACES[s.ambience]?.beds, `${where} : ambiance ${s.ambience}`);
+      PLACES[s.ambience].events.forEach(([name]) => assert.ok(EVENTS[name], `${where} : bruit ${name}`));
       assert.ok(s.story.length >= 1 && s.who.role && s.souvenir.icon && s.souvenir.text);
       assert.match(creatureSVG(s.who.creature), /^<svg/);
       const d = s.discover;
@@ -172,6 +175,23 @@ test('aventures : chaque étape est complète et jouable à tous les niveaux', (
       }
     }
   }
+});
+
+test('Mémoire musicale : chaque son et chaque gamme se gagne dans une étape qui existe', () => {
+  const all = [...MEMORY_SOUNDS, ...MEMORY_LEVELS];
+  assert.equal(new Set(MEMORY_LEVELS.map((x) => x.id)).size, MEMORY_LEVELS.length);
+  assert.equal(new Set(MEMORY_SOUNDS.map((x) => x.id)).size, MEMORY_SOUNDS.length);
+  MEMORY_SOUNDS.forEach((s) => assert.ok(INSTRUMENTS[s.id], `son inconnu : ${s.id}`));
+  for (const { name, unlock } of all.filter((x) => x.unlock)) {
+    assert.ok(ADVENTURES.find((a) => a.id === unlock[0])?.steps.some((s) => s.id === unlock[1]), `${name} : ${unlock.join('/')}`);
+  }
+});
+
+test('gammes de toutes longueurs, et notes qui glissent', () => {
+  MODES.essai = [0, 2, 4, 7, 9];
+  assert.deepEqual(modeTune('essai', 60, '1 3 5 6 0').map((n) => n.midi), [60, 64, 69, 72, 57]);
+  delete MODES.essai;
+  assert.deepEqual([...tune('D4~E4:2 F4')], [{ midi: 62, at: 0, len: 2, to: 64 }, { midi: 65, at: 2, len: 1 }]);
 });
 
 test('hors ligne : tous les fichiers JavaScript sont dans la liste de sw.js', () => {

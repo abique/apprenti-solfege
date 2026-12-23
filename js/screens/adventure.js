@@ -68,8 +68,10 @@ export function renderAdventures({ app, navigate }) {
   app.append(
     h('div', { class: 'topbar' }, backButton('Retour au menu', () => navigate('#/home')), h('h1', { style: 'font-size:1.6rem' }, 'Aventures')),
     h('div', { class: 'adv-list' }, cards),
-    h('h2', { class: 'adv-soon-title' }, 'Bientôt…'),
-    h('div', { class: 'adv-soon' }, COMING.map((c) => h('div', { class: 'adv-soon-card' }, h('span', { 'aria-hidden': 'true' }, c.emoji), c.title))));
+    ...(COMING.length ? [
+      h('h2', { class: 'adv-soon-title' }, 'Bientôt…'),
+      h('div', { class: 'adv-soon' }, COMING.map((c) => h('div', { class: 'adv-soon-card' }, h('span', { 'aria-hidden': 'true' }, c.emoji), c.title))),
+    ] : []));
 }
 
 // ---------- Carte ----------
@@ -283,8 +285,8 @@ export function renderAdventureStep({ app, navigate, onCleanup }, adv, step) {
         h('div', { class: 'adv-lesson-text' }, h('h2', {}, d.title), h('p', {}, text(d.text)), h('div', { class: 'ex-tools adv-demos' }, demos))),
       ...(pads ? [h('section', { class: 'card adv-try' }, h('p', { class: 'adv-ask' }, d.pads.text), droneBtn, pads.el)] : []),
       h('div', { class: 'adv-facts' },
-        h('section', { class: 'card adv-fact' }, h('h3', {}, '🔎 C’est vrai !'), h('p', {}, d.truth)),
-        h('section', { class: 'card adv-fact legend' }, h('h3', {}, '✨ On raconte que…'), h('p', {}, d.legend))),
+        h('section', { class: 'card adv-fact' }, h('h3', {}, d.truthTitle || '🔎 C’est vrai !'), h('p', {}, d.truth)),
+        h('section', { class: 'card adv-fact legend' }, h('h3', {}, d.legendTitle || '✨ On raconte que…'), h('p', {}, d.legend))),
       h('div', { class: 'ex-footer' }, next('Relever le défi !', () => show(2), 'good')));
   }
 

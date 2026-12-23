@@ -1,0 +1,66 @@
+# Écrire une aventure
+
+Une aventure = un voyage en six étapes. Chaque étape fait découvrir **une** idée musicale : un instrument, un rythme, une gamme, une forme. Le moteur (`js/screens/adventure.js`) fait tout le reste.
+
+```
+js/adventures/<id>.js          l'histoire : carte, étapes, mélodies, défis      (export default)
+js/adventures/kits/<id>.js     le kit : instruments, gammes, bruits, tenue, défi inédit   (registerKit)
+dev/robots/<type>.js           le robot qui joue un défi inédit (seulement s'il y en a un)
+tests/aventure-<id>.test.js    ce qui est propre à cette aventure
+docs/aventures/<id>.md         le plan, et la source de chaque fait
+```
+
+L'histoire commence par `import './kits/<id>.js';` : le kit doit être là avant que les mélodies ne soient écrites.
+Lire d'abord `js/adventures/egypte.js` (le modèle le plus complet), `gaule.js`, `score.js`, `challenges.js`, `kit.js`, `js/instruments.js`, `js/ambience.js` et `creatureSVG` dans `js/avatars.js`.
+
+## Le public et le ton
+
+- Deux enfants franco-japonais de 8 et 11 ans. Joyeux, tendre, drôle ; mignon sans faire bébé. Le mystère est permis, la peur et la violence non (pas d'armes, de sang, de combat, ni dans les mots, ni dans les dessins).
+- On tutoie. Phrases courtes, mots simples, un mot savant à la fois et expliqué tout de suite. Trois répliques de 1 à 3 phrases par rencontre. `{ami}` = le nom du compagnon (sans accorder d'adjectif avec lui : on ne connaît pas son genre).
+- « Do, Ré, Mi » d'abord ; le nom anglais apparaît tout seul en petit sur les pads.
+- Apostrophe typographique ’, guillemets « », points de suspension …. Les espaces insécables sont posées toutes seules.
+- Le personnage de chaque étape a un petit caractère bien à lui, et une phrase de victoire (`win`) qui répond à son histoire. Une intrigue simple relie les six étapes ; la carte change quand elle est résolue (`.map-before` / `.map-after`).
+
+## La musique d'abord
+
+- Chaque étape : 3 à 5 extraits à écouter (`demos`) qui font **entendre** l'idée, idéalement en comparant (avec / sans), puis un essai libre (`pads`) quand c'est utile, puis un défi qui demande justement cette idée-là. Le défi doit pouvoir être réussi à l'oreille ou en réfléchissant, jamais au hasard.
+- Les mélodies doivent être belles : une vraie courbe, des respirations, des questions et des réponses, un accompagnement (bourdon, percussion, contrechant). 8 à 20 secondes par extrait.
+- Difficulté : `level` 0, 1, 2. Le niveau 0 est réussi par un enfant de 8 ans qui débute ; le niveau 2 intéresse un enfant de 11 ans.
+- La dernière étape est toujours un défi `compose` (l'enfant repart avec sa musique) avec sa propre forme (`shape`) et ses propres phrases.
+- Varier : au moins quatre types de défis différents dans l'aventure, dont **un défi inédit** qui n'existe que là, s'il est simple à comprendre sans explication et vraiment lié au thème.
+- Un défi inédit suit les règles communes : on ne perd jamais ; une erreur donne un indice (`api.bad`) et on réessaie ; après deux erreurs, une aide plus forte ; `api.progress`, `api.good`, `api.later` (jamais `setTimeout`), `api.done`. Tout se fait au doigt, au clic et au clavier, avec de grandes zones à toucher.
+
+## Les sons
+
+- Tout est synthétisé avec Web Audio, sans fichier ni réseau : `voice`, `osc`, `gain`, `filter`, `noise`, `plucked`, `glide` viennent de `js/instruments.js`. Chercher le timbre : attaque, souffle, harmoniques, résonance de la caisse.
+- Un instrument mélodique joue juste (moins de 8 centièmes de demi-ton d'écart) et aussi fort que le piano ou la harpe. Le vérifier : `node dev/aventure.mjs sons <id>`.
+- Percussions : une note sous 50 = coup accentué, au-dessus = coup léger (voir `hits`).
+- Six ambiances douces (`places`), une par étape, avec leurs petits bruits (`events`). Le fond ne doit jamais gêner l'écoute.
+- Offrir un ou deux sons, et une gamme si elle est nouvelle, à la Mémoire musicale (`memory`, avec `unlock: ['<id>', '<étape>']`). Une gamme : `{ id, name, desc, midis, flats?, lights: 'first', color, unlock }`, 5 à 8 notes.
+
+## Les dessins
+
+- SVG écrits à la main, dans le style des autres : formes rondes, aplats de couleurs douces, contour un peu plus foncé, `INK` pour les traits du visage. Pas d'image, pas d'emoji dans les dessins.
+- `map` : 680 × 340. Les étapes (`pos`, en %) sont posées sur le chemin en pointillés, espacées d'au moins 12 %, sans cacher les éléments importants, entre 7 et 93 % en largeur et 20 et 80 % en hauteur (le compagnon se tient juste au-dessus).
+- `scene` : 680 × 240, coupée à gauche et à droite sur téléphone (« slice ») : l'important est au centre, entre x = 190 et 490. Le compagnon couvre le tiers gauche et le personnage le tiers droit, dans le bas.
+- Personnages : objets pour `creatureSVG` (`body`, `ears`, `belly`, `extra`, `front`, `back`…) ; repère 120 × 120, corps centré en (60, 70). On doit reconnaître l'animal au premier coup d'œil. Six personnages bien différents.
+- Icônes de souvenir : 64 × 64, lisibles à 80 px, avec le bon nombre de cordes ou de trous.
+- La tenue de récompense doit aller aux douze compagnons, à tous les stades (oreilles longues, cornes, grenouille aux yeux en haut de la tête).
+- Un nouvel instrument touchable a ses pads (`css` du kit : `.pads-<instrument> .pad-body`), qui ressemblent à l'instrument.
+
+## La vérité et le respect
+
+- `truth` : seulement des faits vérifiés dans une source sérieuse (musée, université, encyclopédie, organisme culturel), lue pour de bon ; l'adresse va dans `docs/aventures/<id>.md`. Un doute ? On ne l'écrit pas, ou on dit qu'on ne sait pas.
+- `legend` : les récits, présentés comme tels. Le titre peut changer (`legendTitle`), surtout pour les religions et les récits de peuples vivants, dont on parle avec respect : ce ne sont ni des décors, ni des blagues.
+- Tout est original : personnages, noms, dessins, mélodies. Aucun nom, aucune image, aucun air d'une œuvre protégée. Une mélodie traditionnelle ou ancienne n'est permise que si elle est dans le domaine public, vérifiée, et nommée.
+
+## Vérifier
+
+```bash
+npm test                                          # chaque étape est complète et jouable aux trois niveaux
+node dev/aventure.mjs photos <id> <dossier>       # planches d'images à regarder vraiment (ordinateur, tablette, téléphone)
+node dev/aventure.mjs jouer <id> [étape] [niveau] # un robot joue les défis, erreurs comprises
+node dev/aventure.mjs sons <id>                   # justesse et volume
+```
+
+Ce qui a déjà mal tourné, à regarder exprès : une rivière qui ressemble à une route, des oreilles coupées par le bord, un personnage caché par le décor, un élément important caché sur téléphone, un instrument avec le mauvais nombre de cordes, un mot coupé ou un signe de ponctuation seul à la ligne, des étapes posées sur le dessin qu'elles désignent, deux personnages qui se ressemblent.
