@@ -44,6 +44,7 @@ export function normalizeProfile(p) {
     streak: { days: 0, last: null, ...(p.streak || {}) },
     progress: p.progress && typeof p.progress === 'object' ? p.progress : {},
     chrono: p.chrono && typeof p.chrono === 'object' ? p.chrono : {}, // records du défi chrono
+    adventures: p.adventures && typeof p.adventures === 'object' ? p.adventures : {}, // { <aventure>: { done: [étapes], recipe } }
     companionStage: Math.min(3, Math.max(0, Math.floor(Number(p.companionStage)) || 0)), // stade d'évolution déjà fêté
   };
 }
@@ -61,7 +62,7 @@ export function makeProfile({ name, companion, photo = null }) {
 
 export const store = {
   state: normalizeState(readJSON(KEY)),
-  device: { volume: 0.8, sfx: true, midi: false, ...(readJSON(DEVICE_KEY) || {}) },
+  device: { volume: 0.8, sfx: true, midi: false, ambience: true, ...(readJSON(DEVICE_KEY) || {}) },
 
   get profile() {
     return this.state.profiles.find((p) => p.id === this.state.currentId) || null;

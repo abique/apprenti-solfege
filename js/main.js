@@ -14,6 +14,8 @@ import { renderMidiPlayer } from './screens/midiplayer.js';
 import { runExercise } from './exercises/runner.js';
 import { runChrono } from './exercises/chrono.js';
 import { unlockedLevels } from './adaptive.js';
+import { renderAdventures, renderAdventureMap, renderAdventureStep } from './screens/adventure.js';
+import { ADVENTURE_BY_ID, canEnter } from './adventures/index.js';
 import { renderCompanion } from './screens/companion.js';
 import { renderChronoSetup, CHRONO_CATEGORIES } from './screens/chrono.js';
 import { CATEGORIES } from './exercises/index.js';
@@ -40,7 +42,7 @@ function render() {
   const ctx = { app, navigate, onCleanup: (fn) => cleanups.push(fn) };
 
   if (!store.state.profiles.length && route !== 'new') return navigate('#/new');
-  if (['home', 'play', 'chrono', 'piano', 'settings', 'progress', 'edit', 'companion', 'library', 'piece', 'midi'].includes(route) && !profile) return navigate('#/profiles');
+  if (['home', 'play', 'chrono', 'piano', 'settings', 'progress', 'edit', 'companion', 'library', 'piece', 'midi', 'adventure'].includes(route) && !profile) return navigate('#/profiles');
 
   try {
     switch (route) {
@@ -55,6 +57,15 @@ function render() {
       case 'library': return renderLibrary(ctx, arg);
       case 'piece': return renderScore(ctx, arg);
       case 'midi': return renderMidiPlayer(ctx, arg);
+      case 'adventure': {
+        // #/adventure : liste ; #/adventure/<id> : carte ; #/adventure/<id>/<étape> : étape en cours ou déjà réussie.
+        if (!arg) return renderAdventures(ctx);
+        const adv = ADVENTURE_BY_ID[arg];
+        if (!adv) return navigate('#/adventure');
+        if (!arg2) return renderAdventureMap(ctx, adv);
+        const step = adv.steps.find((s) => s.id === arg2);
+        return step && canEnter(profile, adv, step) ? renderAdventureStep(ctx, adv, step) : navigate(`#/adventure/${adv.id}`);
+      }
       case 'play': {
         // #/play/<exercice> : à son niveau ; #/play/<exercice>/<niveau> : entraînement à un niveau déjà atteint.
         const cat = CATEGORIES.find((c) => c.id === arg);

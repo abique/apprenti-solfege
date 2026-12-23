@@ -12,8 +12,17 @@ Une petite application web, **100 % statique** (aucun serveur, aucun compte, auc
 | **Les intervalles** | Reconnaître tierces, quintes, octaves… (avec des chansons pour s'en souvenir) | 8 |
 | **Les accords** | Majeur « joyeux », mineur « triste », diminué, augmenté, accords de 7e | 8 |
 | **Défi chrono** | 60 secondes pour lire ou reconnaître à l'oreille un maximum de notes, sur un niveau déjà atteint | — |
+| **Aventure** | Voyager avec son compagnon et relever des défis musicaux à chaque étape | — |
 | **Piano libre** | Jouer librement et voir la note s'afficher sur la portée | — |
 | **Salle de concert** | Écouter des morceaux avec leur partition : les notes s'allument pendant la lecture | — |
+
+### Aventures
+
+Le compagnon part en voyage sur une carte. À chaque étape : une **rencontre**, une **découverte** (écouter, essayer un instrument), un **défi**, puis un **souvenir** à rapporter. On ne perd jamais : une erreur donne un indice et on réessaie. La difficulté suit le niveau de l'enfant, mais l'aventure ne change ni les niveaux, ni les médailles, ni l'évolution du compagnon.
+
+- **Le chaudron enchanté** : un village gaulois imaginaire, ses lutins, ses fées et ses menhirs. On y découvre le bourdon, la lyre, la question et la réponse, le rythme de gigue, les modes de Ré et de Sol, puis on compose son propre morceau. Personnages, dessins et mélodies sont originaux ; chaque étape sépare « C'est vrai ! » (archéologie, histoire) et « On raconte que… » (légendes). Aucune musique écrite par les Gaulois ne nous est parvenue : les airs sont inventés pour l'appli.
+
+Tous les instruments et bruits de décor sont synthétisés par l'appli, donc disponibles hors ligne.
 
 ### Salle de concert
 
@@ -74,6 +83,9 @@ js/storage.js                  Joueurs, sauvegarde, export/import
 js/avatars.js                  Créatures SVG : stades, pouvoirs et tenues
 js/companion.js                Évolution du compagnon : calcul du stade, cérémonie
 js/staff.js, js/piano.js       Portée SVG et clavier tactile
+js/adventures/*.js             Une aventure par fichier (+ index.js, score.js : mélodies en texte, challenges.js : types de défis)
+js/instruments.js              Lyre, flûte de Pan, carnyx, bourdon, tambour, enclume
+js/ambience.js                 Bruits de décor (forêt, source, forge…)
 js/exercises/*.js              Un fichier par exercice (+ runner.js, le moteur commun)
 js/screens/*.js                Écrans : joueurs, profil, accueil, réglages, piano, progrès, salle de concert
 js/library/                    Catalogue des morceaux, chargement d'abcjs, stockage des MIDI importés
@@ -87,6 +99,14 @@ tests/                         Tests unitaires (Node ≥ 20) : npm test
 ```
 
 Pour ajuster la difficulté, il suffit de modifier le tableau `LEVELS` en haut de chaque fichier d'exercice (notes, intervalles, tolérance de justesse en cents pour le chant, petits conseils affichés par le compagnon).
+
+**Ajouter une aventure** : tout le contenu tient dans un fichier de données, le moteur ne change pas.
+
+1. Copier la structure de `js/adventures/gaule.js` : `map` (dessin 680 × 340), puis les `steps`, avec pour chacune sa position `pos` sur la carte (en %), son décor `scene`, son personnage `who`, son histoire `story`, sa découverte `discover`, son défi `challenge` et son `souvenir`. `{ami}` est remplacé par le nom du compagnon.
+2. Choisir les défis parmi ceux de `challenges.js` : `quiz` (écouter et choisir), `exercise` (un exercice de l'appli joué par un autre instrument), `echo` (rejouer une phrase), `rhythm` (taper un rythme), `compose` (assembler des phrases).
+3. Écrire les mélodies en texte (`tune('D4:2 F4 | A4:3')`, `modeTune('re', 62, '1 2 3:2')`, `hits('X-xx-x')`). Une nouvelle gamme s'ajoute dans `MODES` (`score.js`), un nouvel instrument dans `instruments.js`, une nouvelle ambiance dans `ambience.js`.
+4. L'inscrire dans `ADVENTURES` (`js/adventures/index.js`), ajouter le fichier à `CORE` dans `sw.js`, et sa tenue de récompense dans `ACCESSORIES` (`js/avatars.js`, avec `adventure: '<id>'`).
+5. `npm test` vérifie que chaque étape est complète et jouable aux trois niveaux.
 
 **Ajouter un morceau à la Salle de concert** : écrire `music/<id>.abc` (deux voix `RH` / `LH`, voir les fichiers existants), l'ajouter dans `js/library/catalog.js` et dans la liste `MUSIC` de `sw.js` (pour le hors-ligne), puis ouvrir <http://localhost:8765/dev/check-music.html> : la page vérifie chaque partition (présence dans `sw.js`, avertissements, durée de chaque mesure, même nombre de mesures aux deux mains).
 

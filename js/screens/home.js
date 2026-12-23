@@ -6,6 +6,7 @@ import { medalTier, levelProgress, MEDALS } from '../adaptive.js';
 import { CATEGORIES } from '../exercises/index.js';
 import { CHRONO_CATEGORIES } from './chrono.js';
 import { ICONS } from '../exercises/common.js';
+import { ADVENTURES, adventureState, currentStep } from '../adventures/index.js';
 import { h, pick, animate, medalSVG, progressBar, iconButton } from '../ui.js';
 import { playNote } from '../audio.js';
 
@@ -67,6 +68,18 @@ export function renderHome({ app, navigate, onCleanup }) {
         progressBar(t?.mastered ? 1 : t ? levelProgress(t) : 0, 'Progression')));
   });
 
+  // Aventure en cours : la première pas encore terminée.
+  const adv = ADVENTURES.find((a) => currentStep(p, a)) || ADVENTURES[0];
+  const advStep = currentStep(p, adv);
+  const advDone = adventureState(p, adv).done.length;
+  const adventure = h('button', { class: 'cat-card adv-home', type: 'button', style: `--c:${adv.color}`, onclick: () => navigate(advDone ? `#/adventure/${adv.id}` : '#/adventure') },
+    advDone ? null : h('span', { class: 'badge' }, 'Nouveau ✨'),
+    h('div', { class: 'cat-icon', html: adv.icon }),
+    h('div', { class: 'adv-home-text' }, h('div', { class: 'cat-title' }, 'Aventure'), h('div', { class: 'cat-sub' }, `${adv.title} · ${companionName(p)} part en voyage avec toi !`)),
+    h('div', { class: 'cat-foot' },
+      h('div', { class: 'cat-level' }, advStep ? `Prochaine étape : ${advStep.name}` : 'Aventure terminée ! 🏆'),
+      progressBar(advDone / adv.steps.length, 'Étapes de l’aventure')));
+
   const records = CHRONO_CATEGORIES.map((c) => ({ c, r: bestChrono(p, c.id) })).filter((x) => x.r);
   const chrono = h('button', { class: 'cat-card', type: 'button', style: '--c:#f5a524', onclick: () => navigate('#/chrono') },
     h('div', { class: 'cat-icon', html: ICONS.chrono }),
@@ -87,7 +100,7 @@ export function renderHome({ app, navigate, onCleanup }) {
 
   app.append(topbar,
     h('div', { class: 'home-hero' }, companion, h('div', { class: 'home-hero-side' }, bubble, evolution)),
-    h('div', { class: 'cat-grid' }, cards, chrono, piano, concert));
+    h('div', { class: 'cat-grid' }, adventure, cards, chrono, piano, concert));
 
   // Palier passé (à l'instant, ou avant que l'évolution existe) : place à la cérémonie !
   if (evolutionPending(p)) {

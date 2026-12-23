@@ -112,9 +112,9 @@ function disconnectAll(nodes) {
 /**
  * Crée une « voix » : ses sources passent par un gain d'arrêt (vca) sans automation,
  * qu'on peut donc toujours baisser proprement, même si la note n'a pas encore commencé.
- * @param {'music'|'sfx'} kind
+ * @param {'music'|'sfx'|'ambient'} kind
  */
-function makeVoice(kind) {
+export function makeVoice(kind) {
   const vca = ctx.createGain();
   vca.connect(dry);
   vca.connect(reverb.input);
@@ -123,7 +123,7 @@ function makeVoice(kind) {
   return v;
 }
 
-function startSources(v, t0, stopAt) {
+export function startSources(v, t0, stopAt) {
   for (const s of v.sources) {
     s.start(t0);
     s.stop(stopAt);
@@ -134,12 +134,29 @@ function startSources(v, t0, stopAt) {
   };
 }
 
+/** Signale qu'un son de l'appli reste audible jusqu'à cet instant (voir isPlaying). */
+export function markBusy(until) {
+  busyUntil = Math.max(busyUntil, until);
+}
+
+let instrument = null;
+
 /**
- * Joue une note MIDI au son de piano doux.
+ * Remplace le piano par un autre instrument pour toute la musique jouée ensuite (null : retour au piano).
+ * Permet de rejouer un exercice existant avec une lyre, une flûte…
+ * @param {null|((midi:number, opts:object) => void)} play
+ */
+export function setInstrument(play) {
+  instrument = play;
+}
+
+/**
+ * Joue une note MIDI au son de piano doux (ou de l'instrument choisi par setInstrument).
  * @param {number} midi
  * @param {{delay?:number, dur?:number, vel?:number, quiet?:boolean, kind?:'music'|'sfx'}} opts
  */
 export function playNote(midi, { delay = 0, dur = 1.4, vel = 0.75, quiet = false, kind = 'music' } = {}) {
+  if (instrument && kind === 'music') return instrument(midi, { delay, dur, vel, quiet });
   const c = getCtx();
   const t0 = c.currentTime + 0.03 + delay;
   dur = Math.max(0.35, dur);
@@ -178,7 +195,7 @@ export function playNote(midi, { delay = 0, dur = 1.4, vel = 0.75, quiet = false
   v.sources.push(osc, osc2);
   v.nodes.push(osc, osc2, filt, g, g2);
   startSources(v, t0, t0 + dur + 0.05);
-  if (!quiet) busyUntil = Math.max(busyUntil, t0 + Math.min(dur, 1.1) + 0.12);
+  if (!quiet) markBusy(t0 + Math.min(dur, 1.1) + 0.12);
   return t0;
 }
 

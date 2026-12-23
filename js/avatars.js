@@ -30,6 +30,8 @@ export const ACCESSORIES = [
   { id: 'glasses', name: 'Lunettes étoiles', need: 200 },
   { id: 'crown', name: 'Couronne', need: 300 },
   { id: 'halo', name: 'Arc-en-ciel', need: 450 },
+  // Tenues gagnées en terminant une aventure (voir js/adventures/).
+  { id: 'torque', name: 'Torque celte', need: 0, adventure: 'gaule' },
 ];
 
 function mix(hex, amt) {
@@ -155,6 +157,13 @@ function accessory(id) {
       return `<path d="M 40 34 L 42 14 L 52 24 L 60 9 L 68 24 L 78 14 L 80 34 Z" fill="#ffd23f" stroke="#c98b00" stroke-width="2.2" stroke-linejoin="round"/><circle cx="60" cy="27" r="3.2" fill="#ff6f91"/><circle cx="48" cy="29" r="2.2" fill="#6cc4f0"/><circle cx="72" cy="29" r="2.2" fill="#6cc4f0"/>`;
     case 'halo':
       return ['#ff8fab', '#ffd166', '#8ce99a', '#74c0fc'].map((col, i) => `<path d="M ${22 + i * 5} 30 Q 60 ${-8 + i * 7} ${98 - i * 5} 30" fill="none" stroke="${col}" stroke-width="4.5" stroke-linecap="round"/>`).join('');
+    case 'torque': {
+      const half = 'M 21 86 Q 28 100 48 101';
+      return `<g fill="none" stroke-linecap="round"><path d="${half}" stroke="#a87400" stroke-width="7.5"/><path d="${mirror(half)}" stroke="#a87400" stroke-width="7.5"/>`
+        + `<path d="${half}" stroke="#ffcf3f" stroke-width="4.6"/><path d="${mirror(half)}" stroke="#ffcf3f" stroke-width="4.6"/>`
+        + `<path d="${half}" stroke="#a87400" stroke-width="4.6" stroke-dasharray="1 5"/><path d="${mirror(half)}" stroke="#a87400" stroke-width="4.6" stroke-dasharray="1 5"/></g>`
+        + `<circle cx="48" cy="101" r="4.8" fill="#ffdf70" stroke="#a87400" stroke-width="1.6"/><circle cx="72" cy="101" r="4.8" fill="#ffdf70" stroke="#a87400" stroke-width="1.6"/>`;
+    }
     default:
       return '';
   }
@@ -287,13 +296,14 @@ function powerChords(t, my) {
 
 /**
  * SVG d'une créature.
- * @param {string} id
+ * @param {string|object} id identifiant d'un compagnon, ou description d'un personnage d'aventure :
+ *   mêmes champs que CREATURES, plus back / extra / front (dessins derrière, sur le corps et devant).
  * @param {{mood?:string, accessory?:string, size?:number|string, cls?:string, stage?:number|null, powers?:Object<string,number>}} opts
  *   stage : 0 à 3 (Bébé → Maestro), ou null pour le dessin d'origine ;
  *   powers : { reading, listening, singing, intervals, chords } → médaille de 0 à 5.
  */
 export function creatureSVG(id, { mood = 'idle', accessory: acc = 'none', size = 120, cls = '', stage = null, powers = null } = {}) {
-  const c = CREATURE_BY_ID[id] || CREATURES[0];
+  const c = typeof id === 'object' ? id : CREATURE_BY_ID[id] || CREATURES[0];
   const line = mix(c.body === '#ffffff' ? '#d8d4e6' : c.body, -0.38);
   const frog = c.ears === 'frog';
   const ex = 44;
@@ -308,6 +318,7 @@ export function creatureSVG(id, { mood = 'idle', accessory: acc = 'none', size =
   const up = (svg) => (dy && svg ? `<g transform="translate(0 ${dy})">${svg}</g>` : svg);
   const body = dy ? `M 16 80 C 16 ${48 + dy}, 34 ${30 + dy}, 60 ${30 + dy} C 86 ${30 + dy}, 104 ${48 + dy}, 104 80 C 104 100, 86 108, 60 108 C 34 108, 16 100, 16 80 Z` : BODY;
 
+  if (c.back) parts.push(c.back);
   if (pw.intervals) parts.push(powerWings(pw.intervals));
   if (c.tail) parts.push(`<path d="M 94 92 Q 124 86 116 54 Q 106 74 90 80 Z" fill="${c.body}" stroke="${line}" stroke-width="2.4" stroke-linejoin="round"/><path d="M 116 54 Q 112 66 104 72 Q 116 70 118 60 Z" fill="${evo && st >= 3 ? GOLD : '#fff8ee'}"/>`);
   else if (evo && st >= 2) parts.push(noteTail(c, line, st));
@@ -326,6 +337,7 @@ export function creatureSVG(id, { mood = 'idle', accessory: acc = 'none', size =
   parts.push(up(`<ellipse cx="40" cy="48" rx="10" ry="5.5" transform="rotate(-28 40 48)" fill="#fff" opacity=".55"/>`));
   parts.push(`<ellipse cx="42" cy="107" rx="10" ry="5" fill="${mix(c.body, -0.14)}" stroke="${line}" stroke-width="2"/><ellipse cx="78" cy="107" rx="10" ry="5" fill="${mix(c.body, -0.14)}" stroke="${line}" stroke-width="2"/>`);
 
+  if (c.extra) parts.push(c.extra);
   if (c.mask) parts.push(`<path d="M 26 70 Q 30 58 44 60 Q 60 64 76 60 Q 90 58 94 70 Q 90 82 78 78 Q 60 72 42 78 Q 30 82 26 70 Z" fill="${c.mask}"/>`);
   if (c.patches) parts.push(`<ellipse cx="43" cy="71" rx="10" ry="12" transform="rotate(20 43 71)" fill="${c.patches}"/><ellipse cx="77" cy="71" rx="10" ry="12" transform="rotate(-20 77 71)" fill="${c.patches}"/>`);
 
@@ -340,7 +352,9 @@ export function creatureSVG(id, { mood = 'idle', accessory: acc = 'none', size =
   if (pw.chords) parts.push(powerChords(pw.chords, my));
   if (pw.listening) parts.push(powerListening(pw.listening));
   if (pw.singing) parts.push(powerSinging(pw.singing));
-  parts.push(acc === 'glasses' ? accessory(acc) : up(accessory(acc)));
+  if (c.front) parts.push(c.front);
+  // Lunettes et collier suivent le visage et le ventre, qui ne montent pas ; les autres tenues suivent la tête.
+  parts.push(acc === 'glasses' || acc === 'torque' ? accessory(acc) : up(accessory(acc)));
 
   let inner = parts.join('');
   // Plus il évolue, plus il est grand (on agrandit depuis les pieds).

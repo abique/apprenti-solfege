@@ -4,6 +4,7 @@ import { CREATURES, ACCESSORIES, creatureSVG } from '../avatars.js';
 import { companionPowers } from '../companion.js';
 import { cameraSupported, takePhoto, pickImage } from '../camera.js';
 import { h, modal, BACK_ICON, confetti } from '../ui.js';
+import { ADVENTURE_BY_ID, isAdventureDone } from '../adventures/index.js';
 import { sfxPop, playNote } from '../audio.js';
 
 export function renderProfileEdit({ app, navigate }, existing) {
@@ -44,17 +45,21 @@ export function renderProfileEdit({ app, navigate }, existing) {
     html: `${creatureSVG(c.id, { stage, size: 84 })}<span>${c.name}</span>`,
   }));
 
+  // Une tenue se gagne avec des ♪, ou en terminant une aventure.
+  const isLocked = (a) => (a.adventure ? !(existing && isAdventureDone(existing, a.adventure)) : a.need > notes);
   function accContent(id) {
     const a = ACCESSORIES.find((x) => x.id === id);
-    const locked = a.need > notes;
-    return `${creatureSVG(draft.companion, { accessory: id, stage, size: 84 })}<span>${a.name}</span>${locked ? `<span class="need">🔒 ${a.need} ♪</span>` : ''}`;
+    const locked = isLocked(a);
+    return `${creatureSVG(draft.companion, { accessory: id, stage, size: 84 })}<span>${a.name}</span>${locked ? `<span class="need">🔒 ${a.adventure ? 'Aventure' : `${a.need} ♪`}</span>` : ''}`;
   }
   const accButtons = ACCESSORIES.map((a) => {
-    const locked = a.need > notes;
+    const locked = isLocked(a);
     return h('button', {
       class: `creature-choice ${locked ? 'locked' : ''}`, type: 'button', dataset: { id: a.id },
       onclick: () => {
-        if (locked) return modal({ title: '🔒 Pas encore !', body: `Gagne ${a.need} ♪ en faisant des exercices pour débloquer « ${a.name} ». Tu en as ${notes}.` });
+        if (locked) return modal({ title: '🔒 Pas encore !', body: a.adventure
+          ? `Termine l’aventure « ${ADVENTURE_BY_ID[a.adventure].title} » pour gagner « ${a.name} ».`
+          : `Gagne ${a.need} ♪ en faisant des exercices pour débloquer « ${a.name} ». Tu en as ${notes}.` });
         draft.accessory = a.id;
         sfxPop();
         refresh();

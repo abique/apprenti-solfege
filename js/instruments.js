@@ -1,0 +1,260 @@
+// Instruments des aventures, entièrement synthétisés (donc disponibles hors ligne).
+// Chaque instrument est une fonction (midi, { delay, dur, vel, quiet, kind }) → instant de début, comme playNote.
+import { getCtx, makeVoice, startSources, markBusy, playNote } from './audio.js';
+import { freqOfMidi } from './music.js';
+
+/**
+ * Corde pincée (algorithme de Karplus-Strong) : une onde qui tourne en boucle et s'adoucit à chaque tour.
+ * Fonction pure, pour pouvoir vérifier sa justesse dans les tests.
+ */
+export function pluckSamples(sampleRate, midi, { seconds = 2.4, t60 = 2.2, bright = 0.5 } = {}) {
+  const f = freqOfMidi(midi);
+  const period = sampleRate / f;
+  // Durée d'un tour = n échantillons + 0,5 (filtre moyenneur) + une fraction (filtre passe-tout), pour jouer juste.
+  let n = Math.floor(period - 0.5);
+  let frac = period - 0.5 - n;
+  if (frac < 0.1) { n -= 1; frac += 1; }
+  const ap = (1 - frac) / (1 + frac);
+  const loss = 0.001 ** (1 / (f * t60));
+
+  // Forme de départ : une corde tirée au cinquième de sa longueur (un triangle), plus un peu de bruit pour l'attaque.
+  const line = new Float32Array(n);
+  const peakAt = Math.max(1, Math.round(n / 5));
+  let lp = 0;
+  let mean = 0;
+  for (let i = 0; i < n; i++) {
+    lp += bright * (Math.random() * 2 - 1 - lp);
+    line[i] = (i < peakAt ? i / peakAt : (n - i) / (n - peakAt)) + 0.35 * lp;
+    mean += line[i] / n;
+  }
+  for (let i = 0; i < n; i++) line[i] -= mean;
+
+  const out = new Float32Array(Math.floor(sampleRate * seconds));
+  let prev = 0, apX = 0, apY = 0, idx = 0, peak = 0;
+  for (let i = 0; i < out.length; i++) {
+    const x = line[idx];
+    const avg = 0.5 * (x + prev) * loss;
+    prev = x;
+    const y = ap * avg + apX - ap * apY;
+    apX = avg;
+    apY = y;
+    line[idx] = y;
+    idx = (idx + 1) % n;
+    out[i] = x;
+    peak = Math.max(peak, Math.abs(x));
+  }
+  const fade = Math.floor(sampleRate * 0.2);
+  for (let i = 0; i < out.length; i++) out[i] = (out[i] / (peak || 1)) * Math.min(1, (out.length - i) / fade);
+  return out;
+}
+
+const pluckCache = new Map();
+let noiseBuf = null;
+
+/** Deux secondes de bruit blanc, partagées par tous les souffles et percussions. */
+export function noiseBuffer(c) {
+  if (!noiseBuf) {
+    noiseBuf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  return noiseBuf;
+}
+
+function osc(c, type, freq) {
+  const o = c.createOscillator();
+  o.type = type;
+  o.frequency.value = freq;
+  return o;
+}
+function gain(c, value) {
+  const g = c.createGain();
+  g.gain.value = value;
+  return g;
+}
+function filter(c, type, freq, Q = 0.7) {
+  const f = c.createBiquadFilter();
+  f.type = type;
+  f.frequency.value = freq;
+  f.Q.value = Q;
+  return f;
+}
+function noise(c) {
+  const s = c.createBufferSource();
+  s.buffer = noiseBuffer(c);
+  s.loop = true;
+  s.loopStart = Math.random();
+  return s;
+}
+
+/** Prépare une voix, laisse `build` brancher ses sons, puis la programme. */
+function voice({ delay = 0, quiet = false, kind = 'music' }, length, build) {
+  const c = getCtx();
+  const t0 = c.currentTime + 0.03 + delay;
+  const v = makeVoice(kind);
+  const env = gain(c, 0.0001);
+  env.connect(v.vca);
+  v.nodes.push(env);
+  build(c, t0, env, {
+    source: (...s) => { v.sources.push(...s); v.nodes.push(...s); },
+    node: (...n) => v.nodes.push(...n),
+  });
+  startSources(v, t0, t0 + length);
+  if (!quiet) markBusy(t0 + Math.min(length, 1.2));
+  return t0;
+}
+
+function lyre(midi, { dur = 1.4, vel = 0.75, ...opts } = {}) {
+  const length = Math.max(1.2, Math.min(2.4, dur + 0.8));
+  return voice(opts, length, (c, t0, env, add) => {
+    if (!pluckCache.has(midi)) {
+      const data = pluckSamples(c.sampleRate, midi);
+      const buf = c.createBuffer(1, data.length, c.sampleRate);
+      buf.copyToChannel(data, 0);
+      pluckCache.set(midi, buf);
+    }
+    const s = c.createBufferSource();
+    s.buffer = pluckCache.get(midi);
+    env.gain.setValueAtTime(vel * 0.42, t0);
+    env.gain.setTargetAtTime(0, t0 + length - 0.25, 0.06);
+    s.connect(env);
+    add.source(s);
+  });
+}
+
+function flute(midi, { dur = 0.8, vel = 0.75, ...opts } = {}) {
+  const f = freqOfMidi(midi);
+  dur = Math.max(0.12, dur);
+  return voice(opts, dur + 0.25, (c, t0, env, add) => {
+    const amp = vel * 0.26;
+    env.gain.setValueAtTime(0.0001, t0);
+    env.gain.linearRampToValueAtTime(amp, t0 + 0.05);
+    env.gain.setTargetAtTime(amp * 0.8, t0 + 0.06, 0.12);
+    env.gain.setTargetAtTime(0, t0 + dur, 0.045);
+    const vib = osc(c, 'sine', 5.2);
+    const vibAmt = gain(c, 0);
+    vibAmt.gain.setValueAtTime(0, t0 + 0.2);
+    vibAmt.gain.linearRampToValueAtTime(f * 0.004, t0 + 0.55);
+    vib.connect(vibAmt);
+    [[1, 1], [2, 0.16], [3, 0.07]].forEach(([k, a]) => {
+      const o = osc(c, 'sine', f * k);
+      const g = gain(c, a);
+      vibAmt.connect(o.frequency);
+      o.connect(g).connect(env);
+      add.source(o);
+      add.node(g);
+    });
+    // Le souffle : bien présent à l'attaque, discret ensuite.
+    const breath = noise(c);
+    const band = filter(c, 'bandpass', f * 2, 2.5);
+    const bg = gain(c, 0);
+    bg.gain.setValueAtTime(0.5, t0);
+    bg.gain.setTargetAtTime(0.13, t0 + 0.03, 0.05);
+    breath.connect(band).connect(bg).connect(env);
+    add.source(breath, vib);
+    add.node(vibAmt, band, bg);
+  });
+}
+
+function bourdon(midi, { dur = 3, vel = 0.75, ...opts } = {}) {
+  const f = freqOfMidi(midi);
+  return voice(opts, dur + 0.7, (c, t0, env, add) => {
+    const amp = vel * 0.12;
+    env.gain.setValueAtTime(0.0001, t0);
+    env.gain.linearRampToValueAtTime(amp, t0 + 0.25);
+    env.gain.setTargetAtTime(0, t0 + dur, 0.15);
+    const lp = filter(c, 'lowpass', Math.min(2200, f * 6), 0.8);
+    const lfo = osc(c, 'sine', 0.35);
+    const lfoAmt = gain(c, f * 1.6);
+    lfo.connect(lfoAmt).connect(lp.frequency);
+    lp.connect(env);
+    [-3, 3].forEach((cents) => {
+      const o = osc(c, 'sawtooth', f);
+      o.detune.value = cents;
+      o.connect(lp);
+      add.source(o);
+    });
+    add.source(lfo);
+    add.node(lp, lfoAmt);
+  });
+}
+
+function carnyx(midi, { dur = 1.2, vel = 0.75, ...opts } = {}) {
+  const f = freqOfMidi(midi);
+  dur = Math.max(0.25, dur);
+  return voice(opts, dur + 0.45, (c, t0, env, add) => {
+    const amp = vel * 0.2;
+    env.gain.setValueAtTime(0.0001, t0);
+    env.gain.linearRampToValueAtTime(amp, t0 + 0.09);
+    env.gain.setTargetAtTime(amp * 0.75, t0 + 0.12, 0.2);
+    env.gain.setTargetAtTime(0, t0 + dur, 0.09);
+    // Son cuivré : le timbre s'ouvre avec le souffle, puis se referme.
+    const lp = filter(c, 'lowpass', f * 2, 1.2);
+    lp.frequency.setValueAtTime(f * 1.5, t0);
+    lp.frequency.linearRampToValueAtTime(f * 8, t0 + 0.16);
+    lp.frequency.setTargetAtTime(f * 5, t0 + 0.2, 0.25);
+    const horn = filter(c, 'peaking', 750, 1.4);
+    horn.gain.value = 7;
+    // Le grognement de la bête : le volume tremble très vite.
+    const trem = gain(c, 0.85);
+    const growl = osc(c, 'sine', 27);
+    const growlAmt = gain(c, 0.16);
+    growl.connect(growlAmt).connect(trem.gain);
+    [-5, 4].forEach((cents) => {
+      const o = osc(c, 'sawtooth', f);
+      o.detune.value = cents;
+      o.frequency.setValueAtTime(f * 0.93, t0);
+      o.frequency.exponentialRampToValueAtTime(f, t0 + 0.13);
+      o.connect(lp);
+      add.source(o);
+    });
+    lp.connect(horn).connect(trem).connect(env);
+    add.source(growl);
+    add.node(lp, horn, trem, growlAmt);
+  });
+}
+
+/** Tambour sur cadre. En dessous de 50 : coup grave (temps fort) ; au-dessus : coup léger. */
+function tambour(midi, { vel = 0.75, ...opts } = {}) {
+  const low = midi < 50;
+  const length = low ? 0.5 : 0.22;
+  return voice(opts, length + 0.05, (c, t0, env, add) => {
+    env.gain.setValueAtTime(vel * (low ? 0.75 : 0.36), t0);
+    env.gain.exponentialRampToValueAtTime(0.0006, t0 + length);
+    const o = osc(c, 'sine', 100);
+    o.frequency.setValueAtTime(low ? 165 : 270, t0);
+    o.frequency.exponentialRampToValueAtTime(low ? 72 : 165, t0 + 0.09);
+    const skin = noise(c);
+    const lp = filter(c, 'lowpass', low ? 1100 : 2600);
+    const g = gain(c, 0.5);
+    g.gain.setValueAtTime(low ? 0.5 : 0.9, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.07);
+    o.connect(env);
+    skin.connect(lp).connect(g).connect(env);
+    add.source(o, skin);
+    add.node(lp, g);
+  });
+}
+
+/** Marteau sur l'enclume. Coup accentué en dessous de 50. */
+function enclume(midi, { vel = 0.75, ...opts } = {}) {
+  const base = midi < 50 ? 690 : 1030;
+  return voice(opts, 0.85, (c, t0, env, add) => {
+    env.gain.setValueAtTime(vel * (midi < 50 ? 0.2 : 0.13), t0);
+    [[1, 1, 0.7], [2.32, 0.7, 0.42], [3.71, 0.45, 0.25], [5.43, 0.3, 0.12]].forEach(([k, a, d]) => {
+      const o = osc(c, 'sine', base * k);
+      const g = gain(c, a);
+      g.gain.setValueAtTime(a, t0);
+      g.gain.exponentialRampToValueAtTime(0.0008, t0 + d);
+      o.connect(g).connect(env);
+      add.source(o);
+      add.node(g);
+    });
+  });
+}
+
+export const INSTRUMENTS = { piano: playNote, lyre, flute, bourdon, carnyx, tambour, enclume };
+
+export function playInstrument(id, midi, opts) {
+  return INSTRUMENTS[id](midi, opts);
+}
