@@ -7,7 +7,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { INSTRUMENTS } from '../js/instruments.js';
 import { MODES, tune, modeTune, hits, join, loop, scoreBeats, swell } from '../js/adventures/score.js';
 import { ADVENTURES, adventureState, canEnter, completeStep, currentStep, isAdventureDone } from '../js/adventures/index.js';
-import { CHALLENGES, judgeTaps, randomPhrase, recipeScore, signLine } from '../js/adventures/challenges.js';
+import { CHALLENGES, judgeTaps, recipeScore, signLine } from '../js/adventures/challenges.js';
 import { CATEGORIES } from '../js/exercises/index.js';
 import { ACCESSORIES, creatureSVG } from '../js/avatars.js';
 import { makeProfile } from '../js/storage.js';
@@ -79,18 +79,6 @@ test('rythme : on juge la régularité, pas le retard du matériel', () => {
   assert.ok(!judgeTaps(beat, beat.slice(0, 5)).ok, 'la moitié manque');
   assert.ok(!judgeTaps(beat, Array.from({ length: 24 }, (_, i) => i * 0.14)).ok, 'taper partout ne suffit pas');
   assert.ok(!judgeTaps([0, 0.9, 1.8, 2.7], [0, 0.6, 1.2, 1.8, 2.4, 3]).ok, 'autre rythme');
-});
-
-test('écho : phrases de petits pas, sans note répétée', () => {
-  const midis = [62, 65, 67, 69, 72];
-  for (let i = 0; i < 200; i++) {
-    const p = randomPhrase(midis, 5);
-    assert.equal(p.length, 5);
-    p.forEach((m, k) => {
-      assert.ok(midis.includes(m));
-      if (k) assert.ok(m !== p[k - 1] && Math.abs(midis.indexOf(m) - midis.indexOf(p[k - 1])) <= 2);
-    });
-  }
 });
 
 test('progression : étapes dans l’ordre, bonus une seule fois, sauvegarde conservée', () => {

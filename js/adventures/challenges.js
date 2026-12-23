@@ -5,10 +5,12 @@
 // Règle commune : on ne perd jamais. Une erreur donne un indice, puis on réessaie.
 import { CATEGORIES } from '../exercises/index.js';
 import { getTrack, recordPractice } from '../adaptive.js';
-import { getCtx, setInstrument, stopMusic } from '../audio.js';
+import { setInstrument, stopMusic } from '../audio.js';
 import { INSTRUMENTS, playInstrument } from '../instruments.js';
 import { midiToFlat, midiToNote, noteName, noteSubName, STEP_COLORS } from '../music.js';
 import { h, fr, shuffle, answerButton, animate, confetti } from '../ui.js';
+import { restsOf, shortPhrase } from '../melody.js';
+import { beatCells, rhythmGame, tapPad } from '../rhythmLoop.js';
 import { playScore } from './score.js';
 
 const spell = (midi, flats) => (flats ? midiToFlat(midi) : midiToNote(midi));
@@ -140,27 +142,16 @@ function exercise(api, spec) {
   ask();
 }
 
-/** Ajoute une note à une phrase : un petit pas vers une note voisine, sans rester sur place. */
-export function growPhrase(midis, phrase, rnd = Math.random) {
-  if (!phrase.length) return [midis[Math.floor(rnd() * Math.min(3, midis.length))]];
-  const i = midis.indexOf(phrase.at(-1));
-  const steps = [-2, -1, -1, 1, 1, 2].filter((s) => midis[i + s] !== undefined);
-  return [...phrase, midis[i + steps[Math.floor(rnd() * steps.length)]]];
-}
-
-/** Phrase au hasard, note après note. */
-export function randomPhrase(midis, length, rnd = Math.random) {
-  let out = [];
-  while (out.length < length) out = growPhrase(midis, out, rnd);
-  return out;
-}
+const REST = '<svg viewBox="0 0 16 28" aria-hidden="true"><path d="M5 2L12 10.5C8.5 13.5 9 16 13 20C8.5 18.5 6.5 20.5 10 26C3.5 23 2.5 17.5 8 17.5L3.5 12.5C7 9.5 7.5 6.5 5 2Z" fill="currentColor"/></svg>';
 
 /**
  * Le cœur des jeux d'écho et de mémoire : jouer une phrase, puis attendre qu'on la rejoue sur les pads.
+ * Une phrase vient de js/melody.js : [{ midi, at, len, bar }], en croches ; ses silences s'entendent et se voient.
  * lights : 'first' (seule la première note s'allume pendant l'écoute) ou 'all' (toutes).
+ * unit : durée d'une croche (secondes), selon le nombre de notes.
  * onRight / onWrong : phrase rejouée en entier, ou mauvaise note.
  */
-export function phraseGame({ instrument, midis, secondary, flats = false, later, lights = 'first', beat = () => 0.55, onRight, onWrong }) {
+export function phraseGame({ instrument, midis, secondary, flats = false, later, lights = 'first', unit = () => 0.27, onRight, onWrong }) {
   let phrase = [];
   let pos = 0;
   let listening = false;
@@ -170,7 +161,13 @@ export function phraseGame({ instrument, midis, secondary, flats = false, later,
   const status = h('p', { class: 'adv-ask', 'aria-live': 'polite' });
 
   function drawTrail() {
-    trail.replaceChildren(...phrase.map((m, i) => h('span', { class: i < pos ? 'on' : '', style: `--c:${STEP_COLORS[spell(m, flats).step]}` })));
+    const rests = restsOf(phrase);
+    trail.replaceChildren(...phrase.flatMap((n, i) => [
+      i && n.bar !== phrase[i - 1].bar ? h('i', { class: 'barre' }) : null,
+      h('span', { class: i < pos ? 'on' : '', style: `--c:${STEP_COLORS[spell(n.midi, flats).step]}` }),
+      ...rests.filter((r) => r.after === i).map(() => h('i', { class: 'silence', html: REST })),
+    ]).filter(Boolean));
+    trail.classList.toggle('longue', phrase.length > 14);
   }
   function stop() {
     timers.splice(0).forEach(clearTimeout);
@@ -182,16 +179,17 @@ export function phraseGame({ instrument, midis, secondary, flats = false, later,
     pos = 0;
     drawTrail();
     status.textContent = 'Écoute bien…';
-    const step = help ? 0.75 : beat(phrase.length);
-    phrase.forEach((m, i) => {
-      playInstrument(instrument, m, { delay: 0.2 + i * step, dur: step * 0.85 });
-      if (help || lights === 'all' || i === 0) timers.push(later(() => pads.flash(midis.indexOf(m)), (0.23 + i * step) * 1000));
+    const step = unit(phrase.length) * (help ? 1.35 : 1);
+    phrase.forEach(({ midi, at, len }, i) => {
+      playInstrument(instrument, midi, { delay: 0.2 + at * step, dur: Math.max(0.24, len * step * 0.88) });
+      if (help || lights === 'all' || i === 0) timers.push(later(() => pads.flash(midis.indexOf(midi)), (0.23 + at * step) * 1000));
     });
-    timers.push(later(() => { listening = true; status.textContent = fr('À toi !'); }, (0.2 + phrase.length * step) * 1000));
+    const end = phrase.at(-1);
+    timers.push(later(() => { listening = true; status.textContent = fr('À toi !'); }, (0.2 + (end.at + end.len) * step) * 1000));
   }
   function press(m) {
     if (!listening) return;
-    if (m === phrase[pos]) {
+    if (m === phrase[pos].midi) {
       pos++;
       drawTrail();
       if (pos < phrase.length) return;
@@ -212,6 +210,8 @@ export function phraseGame({ instrument, midis, secondary, flats = false, later,
     again(help, ms) { timers.push(later(() => play(help), ms)); },
   };
 }
+
+const tuneOf = (phrase) => phrase.map((n) => n.midi).join();
 
 /** Écho : réécouter une petite phrase et la rejouer. */
 function echo(api, spec, level) {
@@ -238,8 +238,8 @@ function echo(api, spec, level) {
   });
   function start() {
     let next;
-    do next = randomPhrase(midis, lengths[round]); while (next.join() === last);
-    last = next.join();
+    do next = shortPhrase(midis, lengths[round]); while (tuneOf(next) === last);
+    last = tuneOf(next);
     game.start(next);
   }
   const replay = () => game.replay(misses > 1);
@@ -368,101 +368,47 @@ export function judgeTaps(expected, taps, tolerance = 0.13) {
   return { ...best, ok: best.matched > 0 && missed + best.extra <= (expected.length >= 6 ? 1 : 0) };
 }
 
-/** Rythme : écouter le modèle (deux fois), puis le taper en même temps que le tambour. */
+/**
+ * Rythme sur un gros bouton : l'exemple, puis la mesure tourne en boucle et l'enfant joue quand il veut (voir rhythmLoop.js).
+ *   spec.patterns[level] : [{ name, hits: 'X-xX-x' }] (X accent, x coup léger, - silence) ; spec.draw : combien on en tire
+ *   spec.pulse[level] : secondes par pas ; spec.need : tours réussis pour gagner un rythme (2)
+ *   spec.ear : le rythme ne se voit pas ; spec.ghost[level] : tours où le tambour se tait, et où l'on continue tout seul
+ */
 function rhythm(api, spec, level) {
-  const patterns = shuffle(spec.patterns[level]);
-  const goal = patterns.length;
-  const REPEAT = 2;
-  const bar = spec.bar ?? 6; // pulsations dans une mesure…
-  const group = spec.group ?? 3; // …rangées par petits paquets
+  const patterns = shuffle(spec.patterns[level]).slice(0, spec.draw);
+  const group = spec.group ?? 3;
+  const long = patterns.some((x) => x.hits.length > 8);
   let round = 0;
-  let misses = 0;
-  let taps = null;
-  let origin = 0;
-
-  const cells = Array.from({ length: bar }, () => h('span', { class: 'beat' }));
-  const track = h('div', { class: `beats${bar > 6 ? ' long' : ''}`, 'aria-hidden': 'true' },
-    Array.from({ length: bar / group }, (_, g) => h('div', {}, cells.slice(g * group, (g + 1) * group))));
-  const status = h('p', { class: 'adv-ask', 'aria-live': 'assertive' });
-  const tapBtn = h('button', { class: 'tap-pad', type: 'button' }, spec.icon ? h('span', { class: 'tap-icon', html: spec.icon }) : spec.emoji || '🔨', h('small', {}, 'Tape ici'));
-  const hit = () => {
-    playInstrument(spec.instrument, 45, { quiet: true, kind: 'sfx' });
-    animate(tapBtn, 'hit');
-    taps?.push(getCtx().currentTime - origin);
-  };
-  tapBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); hit(); });
-  let spaceAt = -1000;
-  // Clavier (Entrée) et lecteurs d'écran ; la barre d'espace est déjà comptée par api.key.
-  tapBtn.addEventListener('click', (e) => { if (e.detail === 0 && performance.now() - spaceAt > 600) hit(); });
-
-  const pulseLen = () => spec.pulse[level] * (1 + Math.min(misses, 3) * 0.1); // plus lent après une erreur
-  const onsets = (p) => [...p].flatMap((c, i) => (c === '-' ? [] : [i]));
-  function light(count, pulse, fromMs) {
-    for (let i = 0; i < count; i++) {
-      api.later(() => cells.forEach((c, k) => c.classList.toggle('now', k === i % bar)), fromMs + i * pulse * 1000);
-    }
-    api.later(() => cells.forEach((c) => c.classList.remove('now')), fromMs + count * pulse * 1000);
-  }
-
-  function show() {
-    const { hits: p } = patterns[round];
-    cells.forEach((c, i) => { c.className = `beat${p[i] === '-' ? '' : ' on'}${p[i] === 'X' ? ' strong' : ''}`; });
-  }
-  function listen() {
-    stopMusic();
-    taps = null;
-    show();
-    const p = patterns[round];
-    const pulse = pulseLen();
-    status.textContent = fr(`Écoute : « ${p.name} »`);
-    tapBtn.classList.remove('ready');
-    for (let r = 0; r < REPEAT; r++) for (const i of onsets(p.hits)) playInstrument(spec.instrument, p.hits[i] === 'X' ? 45 : 60, { delay: 0.3 + (r * bar + i) * pulse });
-    light(bar * REPEAT, pulse, 330);
-    api.later(play, (0.3 + bar * REPEAT * pulse) * 1000 + 350);
-  }
-  function play() {
-    const p = patterns[round];
-    const pulse = pulseLen();
-    const lead = bar; // une mesure pour se préparer
-    status.textContent = `Prépare-toi… ${Array.from({ length: bar / group }, (_, i) => i + 1).join(', ')}…`;
-    for (let i = 0; i < lead + bar * REPEAT; i += group) playInstrument(spec.guide || 'tambour', i % bar ? 60 : 45, { delay: i * pulse, vel: 0.6, quiet: true });
-    origin = getCtx().currentTime + 0.03 + lead * pulse;
-    light(lead + bar * REPEAT, pulse, 30);
-    api.later(() => { status.textContent = fr('À toi, tape !'); tapBtn.classList.add('ready'); }, lead * pulse * 1000 - 200);
-    taps = [];
-    api.later(() => {
-      const expected = Array.from({ length: REPEAT }, (_, r) => onsets(p.hits).map((i) => (r * bar + i) * pulse)).flat();
-      // Les coups d'échauffement pendant la mesure de préparation ne comptent pas.
-      const mine = taps.filter((t) => t > -pulse * 0.8);
-      taps = null;
-      tapBtn.classList.remove('ready');
-      const result = judgeTaps(expected, mine, Math.min(pulse * 0.62, 0.13 + misses * 0.03));
-      if (result.ok) {
-        round++;
-        misses = 0;
-        status.textContent = '✨';
-        api.progress(round, goal);
-        api.good();
-        api.later(() => (round >= goal ? api.done() : listen()), 1500);
-      } else {
-        misses++;
-        status.textContent = fr('On réessaie ?');
-        api.bad(!mine.length ? 'Tape sur le gros bouton (ou la barre d’espace) quand je dis « À toi » !'
-          : mine.length > expected.length ? 'Un peu trop de coups ! Regarde les ronds pleins.'
-            : mine.length < expected.length ? 'Il manque des coups ! Regarde les ronds pleins.' : spec.hint);
-        api.later(listen, 2200);
-      }
-    }, (lead + bar * REPEAT) * pulse * 1000 + 350);
-  }
-  api.panel.replaceChildren(h('div', { class: 'ex-stage card' }, status, track, tapBtn));
-  api.key(' ', (e) => {
-    if (e.repeat) return;
-    spaceAt = performance.now();
-    hit();
+  const pad = tapPad({ icon: spec.icon, emoji: spec.emoji || '🔨', onHit() { playInstrument(spec.instrument, 45, { quiet: true, kind: 'sfx' }); game.hit(); } });
+  const game = rhythmGame({
+    later: api.later, hint: spec.hint, ready: pad.ready, playText: spec.playText,
+    cells: ({ steps }) => (spec.ear ? steps.map((_, i) => h('span', { class: `beat${i % group === 0 ? ' debut' : ''}` }, h('b', {}, '?'))) : beatCells(steps, group)),
+    guide: (i, lap, delay) => { if (i % group === 0) playInstrument(spec.guide || 'tambour', i ? 60 : 45, { delay, vel: lap.mode === 'example' ? 0.3 : 0.6, quiet: true }); },
+    model: (step, delay, vel) => playInstrument(spec.instrument, step.strong ? 45 : 60, { delay, vel }),
+    onTrouble: api.bad,
+    onWin(errors) {
+      round++;
+      if (spec.ear) game.grid.replaceChildren(...beatCells(stepsOf(patterns[round - 1].hits), group)); // on découvre le rythme
+      api.progress(round, patterns.length);
+      api.good(undefined, errors);
+      api.later(() => (round >= patterns.length ? api.done() : next()), spec.ear ? 2600 : 1500);
+    },
   });
-  api.progress(0, goal);
-  api.later(listen, 600);
+  const next = () => game.start({
+    name: patterns[round].name, steps: stepsOf(patterns[round].hits), pulse: spec.pulse[level],
+    ear: spec.ear, need: spec.need, ...(spec.ghost && { ghost: spec.ghost[level], need: spec.need ?? 1, examples: 1 }),
+  });
+  api.panel.replaceChildren(
+    h('div', { class: 'ex-stage card' }, game.status, game.lights, h('div', { class: `rythme${long ? ' long' : ''}` }, game.grid, game.line.el), game.word, pad.el),
+    h('div', { class: 'ex-tools' }, game.button));
+  api.key(' ', pad.key);
+  api.onCleanup(game.stop);
+  api.progress(0, patterns.length);
+  next();
 }
+
+/** 'X-xX' → un pas par signe : { strong } ou null (silence). */
+const stepsOf = (hits) => [...hits].map((c) => (c === '-' ? null : { strong: c === 'X' }));
 
 /** L'ordre des cases dans le morceau : une case peut revenir (forme en pyramide : 0 1 2 1 0). */
 const shapeOf = (spec) => spec.shape || Array.from({ length: spec.slots }, (_, i) => i);

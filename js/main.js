@@ -19,7 +19,8 @@ import { ADVENTURE_BY_ID, canEnter } from './adventures/index.js';
 import { renderCompanion } from './screens/companion.js';
 import { renderChronoSetup, CHRONO_CATEGORIES } from './screens/chrono.js';
 import { renderMemorySetup, runMemory } from './screens/memory.js';
-import { MEMORY_LEVELS, isUnlocked } from './memory.js';
+import { findRhythm, renderRhythmSetup, runRhythm } from './screens/rhythm.js';
+import { ALL_MEMORY, isUnlocked } from './memory.js';
 import { CATEGORIES } from './exercises/index.js';
 
 const app = document.getElementById('app');
@@ -44,7 +45,7 @@ function render() {
   const ctx = { app, navigate, onCleanup: (fn) => cleanups.push(fn) };
 
   if (!store.state.profiles.length && route !== 'new') return navigate('#/new');
-  if (['home', 'play', 'chrono', 'piano', 'settings', 'progress', 'edit', 'companion', 'library', 'piece', 'midi', 'adventure', 'memory'].includes(route) && !profile) return navigate('#/profiles');
+  if (['home', 'play', 'chrono', 'piano', 'settings', 'progress', 'edit', 'companion', 'library', 'piece', 'midi', 'adventure', 'memory', 'rhythm'].includes(route) && !profile) return navigate('#/profiles');
 
   try {
     switch (route) {
@@ -88,8 +89,14 @@ function render() {
       case 'memory': {
         // #/memory : choix du niveau ; #/memory/<niveau> : partie.
         if (!arg) return renderMemorySetup(ctx);
-        const level = MEMORY_LEVELS.find((l) => l.id === arg);
+        const level = ALL_MEMORY.find((l) => l.id === arg);
         return level && isUnlocked(profile, level) ? runMemory(ctx, level) : navigate('#/memory');
+      }
+      case 'rhythm': {
+        // #/rhythm : choix du jeu ; #/rhythm/<jeu>/<niveau> : partie.
+        if (!arg) return renderRhythmSetup(ctx);
+        const found = findRhythm(profile, arg, arg2 ?? '');
+        return found ? runRhythm(ctx, found) : navigate('#/rhythm');
       }
       default: return navigate(profile ? '#/home' : '#/profiles');
     }

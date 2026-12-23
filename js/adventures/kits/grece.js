@@ -523,7 +523,7 @@ registerKit({
       { id: 'cithare', name: 'Cithare', unlock: ['grece', 'olympe'] },
     ],
     levels: [
-      { id: 'grece', name: 'Les tétracordes jumeaux', desc: '8 notes, de Mi à Mi', midis: [64, 65, 67, 69, 71, 72, 74, 76], lights: 'first', color: '#4f9fc4', unlock: ['grece', 'tortue'] },
+      { id: 'grece', name: 'Les tétracordes jumeaux', desc: '8 notes, de Mi à Mi', midis: [64, 65, 67, 69, 71, 72, 74, 76], sound: 'cithare', style: 'vif', lights: 'first', color: '#4f9fc4', unlock: ['grece', 'tortue'] },
     ],
   },
   challenges: { greceLabyrinthe: labyrinthe },

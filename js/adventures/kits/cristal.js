@@ -585,7 +585,7 @@ registerKit({
       { id: 'lithophone', name: 'Lithophone', unlock: ['cristal', 'pierres'] },
     ],
     levels: [
-      { id: 'cristalLydien', name: 'La gamme de cristal', desc: '7 notes, avec un Fa♯ qui flotte', midis: [60, 62, 64, 66, 67, 69, 71], lights: 'first', color: '#4fb3c9', unlock: ['cristal', 'pierres'] },
+      { id: 'cristalLydien', name: 'La gamme de cristal', desc: '7 notes, avec un Fa♯ qui flotte', midis: [60, 62, 64, 66, 67, 69, 71], sound: 'cristal', style: 'simple', lights: 'first', color: '#4fb3c9', unlock: ['cristal', 'pierres'] },
     ],
   },
   challenges: { cristalPierres, cristalPousse, cristalAccorder },

@@ -4,6 +4,7 @@
 //   japonMa    : sentir la longueur d'un silence (le « ma »), et jouer la dernière note au bon moment.
 import { registerKit } from '../kit.js';
 import { judgeTaps } from '../challenges.js';
+import { rhythmGame } from '../../rhythmLoop.js';
 import { getCtx, stopMusic } from '../../audio.js';
 import { filter, gain, noise, osc, playInstrument, plucked, pluckSamples, voice } from '../../instruments.js';
 import { bed, between, calls } from '../../ambience.js';
@@ -310,41 +311,18 @@ export function donkaSyllables(pattern) {
   return out;
 }
 
-/**
- * Compare les coups joués au rythme : d'abord les « don », puis les « ka », chacun avec la tolérance de judgeTaps.
- * @param {{t:number, kind:'don'|'ka'}[]} expected @param {{t:number, kind:'don'|'ka'}[]} taps
- * @returns {{ok:boolean, rhythm:boolean}} rhythm : le rythme était bon, même si un coup s'est trompé de place
- */
-export function judgeDonka(expected, taps, tolerance) {
-  const times = (list, kind) => list.filter((x) => !kind || x.kind === kind).map((x) => x.t);
-  const ok = ['don', 'ka'].every((kind) => {
-    const want = times(expected, kind);
-    const got = times(taps, kind);
-    return want.length ? judgeTaps(want, got, tolerance).ok : !got.length;
-  });
-  return { ok, rhythm: judgeTaps(times(expected), times(taps), tolerance).ok };
-}
-
 const DRUM = `<svg viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r="116" fill="#8c3527" stroke="#5f2017" stroke-width="4"/><circle cx="120" cy="120" r="94" fill="none" stroke="#a8503e" stroke-width="5"/>${Array.from({ length: 24 }, (_, i) => { const a = (Math.PI / 12) * i; return `<circle cx="${(120 + Math.cos(a) * 107).toFixed(1)}" cy="${(120 + Math.sin(a) * 107).toFixed(1)}" r="4.6" fill="#2f2a3c"/>`; }).join('')}<circle cx="120" cy="120" r="74" fill="#fbf0d9" stroke="#d9c29a" stroke-width="3"/></svg>`;
 
 function japonDonka(api, spec, level) {
-  const patterns = shuffle(spec.patterns[level]);
+  const patterns = shuffle(spec.patterns[level]).slice(0, spec.draw);
   const goal = patterns.length;
-  const REPEAT = 2;
   let round = 0;
-  let misses = 0;
-  let taps = null;
-  let origin = 0;
-  let turn = 0; // un numéro par essai : « Réécouter » annule l'essai en cours
-  let bar = patterns[0].hits.length;
+  let keyAt = -1000;
 
-  const track = h('div', { class: 'japon-score', 'aria-hidden': 'true' });
-  const status = h('p', { class: 'adv-ask', 'aria-live': 'assertive' });
-  let cells = [];
   const hit = (kind) => {
     playInstrument('taiko', kind === 'don' ? 45 : 60, { quiet: true, kind: 'sfx' });
     animate(kind === 'don' ? donBtn : kaBtn, 'hit');
-    taps?.push({ t: getCtx().currentTime - origin, kind });
+    game.hit(kind);
   };
   const zone = (kind, label, kana) => {
     const b = h('button', { class: `japon-${kind}`, type: 'button', 'aria-label': kind === 'don' ? 'Don : au milieu de la peau' : 'Ka : sur le bord en bois' }, h('strong', {}, label), h('small', {}, kana));
@@ -353,82 +331,37 @@ function japonDonka(api, spec, level) {
     b.addEventListener('click', (e) => { if (e.detail === 0 && performance.now() - keyAt > 600) hit(kind); });
     return b;
   };
-  let keyAt = -1000;
   const kaBtn = zone('ka', 'ka', 'カッ');
   const donBtn = zone('don', 'don', 'ドン');
   const drum = h('div', { class: 'japon-drum', role: 'group', 'aria-label': 'Le taiko' }, h('div', { class: 'japon-drum-art', html: DRUM }), kaBtn, donBtn);
 
-  const pulseLen = () => spec.pulse[level] * (1 + Math.min(misses, 3) * 0.12); // plus lent après une erreur
-  const strokes = (p) => donkaSyllables(p).flatMap((s, i) => (s ? [{ i, kind: s.kind }] : []));
-  function light(count, pulse, fromMs, mine) {
-    for (let i = 0; i < count; i++) api.later(() => { if (mine === turn) cells.forEach((c, k) => c.classList.toggle('now', k === i % bar)); }, fromMs + i * pulse * 1000);
-    api.later(() => { if (mine === turn) cells.forEach((c) => c.classList.remove('now')); }, fromMs + count * pulse * 1000);
-  }
-  function show(p) {
-    bar = p.hits.length;
-    cells = donkaSyllables(p.hits).map((s) => h('div', { class: `japon-cell ${s ? s.kind : 'su'}` }, h('i', {}), h('strong', {}, s ? s.say : '·'), h('small', {}, s ? s.kana : '')));
-    track.replaceChildren(...cells);
-  }
-  function listen() {
-    stopMusic();
-    const mine = ++turn;
-    taps = null;
-    drum.classList.remove('ready');
-    const p = patterns[round];
-    show(p);
-    const pulse = pulseLen();
-    status.textContent = fr(`Écoute, et chante : « ${p.name} »`);
-    for (let r = 0; r < REPEAT; r++) for (const { i, kind } of strokes(p.hits)) playInstrument('taiko', kind === 'don' ? 45 : 60, { delay: 0.3 + (r * bar + i) * pulse, vel: 0.8 });
-    light(bar * REPEAT, pulse, 330, mine);
-    api.later(() => { if (mine === turn) play(); }, (0.3 + bar * REPEAT * pulse) * 1000 + 350);
-  }
-  function play() {
-    const mine = turn;
-    const p = patterns[round];
-    const pulse = pulseLen();
-    status.textContent = 'Prépare-toi… 1, 2, 3, 4…';
-    // Le kane compte une mesure, puis continue tout doucement.
-    for (let i = 0; i < bar * (1 + REPEAT); i += 2) playInstrument('kane', i % bar ? 60 : 45, { delay: i * pulse, vel: i < bar ? 0.6 : 0.34, quiet: true });
-    origin = getCtx().currentTime + 0.03 + bar * pulse;
-    light(bar * (1 + REPEAT), pulse, 30, mine);
-    api.later(() => { if (mine === turn) { status.textContent = fr('À toi, joue !'); drum.classList.add('ready'); } }, bar * pulse * 1000 - 200);
-    taps = [];
-    api.later(() => { if (mine === turn) judge(p, pulse); }, bar * (1 + REPEAT) * pulse * 1000 + 350);
-  }
-  function judge(p, pulse) {
-    const expected = Array.from({ length: REPEAT }, (_, r) => strokes(p.hits).map(({ i, kind }) => ({ t: (r * bar + i) * pulse, kind }))).flat();
-    const mine = taps.filter((x) => x.t > -pulse * 0.8); // les coups d'échauffement ne comptent pas
-    taps = null;
-    drum.classList.remove('ready');
-    const result = judgeDonka(expected, mine, Math.min(pulse * 0.62, 0.13 + misses * 0.03));
-    if (result.ok) {
+  // La mesure tourne en boucle : le kane garde la pulsation, et l'enfant joue quand il veut (voir rhythmLoop.js).
+  const game = rhythmGame({
+    later: api.later, kinds: ['ka', 'don'], hint: spec.hint, ready: (on) => drum.classList.toggle('ready', on),
+    listenText: ({ name }) => `Écoute, et chante : « ${name} »`,
+    cells: ({ steps }) => steps.map((s) => h('div', { class: `japon-cell ${s ? s.kind : 'su'}` }, h('i', {}), h('strong', {}, s ? s.say : '·'), h('small', {}, s ? s.kana : ''))),
+    guide: (i, lap, delay) => { if (i % 2 === 0) playInstrument('kane', i ? 60 : 45, { delay, vel: lap.mode === 'example' ? 0.22 : 0.4, quiet: true }); },
+    model: (step, delay, vel) => playInstrument('taiko', step.kind === 'don' ? 45 : 60, { delay, vel }),
+    advise: (r) => (r.swapped.length && !r.missed.length && !r.extra.length ? 'Quel bon rythme ! Mais un coup s’est trompé de place : « don » au milieu, « ka » sur le bord.' : null),
+    onTrouble: api.bad,
+    onWin(errors) {
       round++;
-      misses = 0;
-      status.textContent = fr('ドンドン！ ✨');
+      game.status.textContent = fr('ドンドン！ ✨');
       api.progress(round, goal);
-      api.good();
-      api.later(() => (round >= goal ? api.done() : listen()), 1500);
-      return;
-    }
-    misses++;
-    status.textContent = fr('On réessaie ?');
-    api.bad(!mine.length ? 'Joue sur le tambour quand je dis « À toi » : au milieu, ou sur le bord !'
-      : result.rhythm ? 'Quel bon rythme ! Mais un coup s’est trompé de place : « don » au milieu, « ka » sur le bord.'
-        : mine.length > expected.length ? 'Un peu trop de coups ! Chante d’abord le rythme, puis joue-le.'
-          : mine.length < expected.length ? 'Il manque des coups ! Chante d’abord le rythme, puis joue-le.' : spec.hint);
-    // Sauf si l'enfant a déjà touché « Réécouter ».
-    const now = turn;
-    api.later(() => { if (now === turn) listen(); }, 2600);
-  }
+      api.good(undefined, errors);
+      api.later(() => (round >= goal ? api.done() : next()), 1500);
+    },
+  });
+  const next = () => game.start({ name: patterns[round].name, steps: donkaSyllables(patterns[round].hits), pulse: spec.pulse[level] });
   api.panel.replaceChildren(
-    h('div', { class: 'ex-stage card' }, status, track, drum, h('p', { class: 'kbd-hint muted' }, 'Au clavier : barre d’espace = don, touche K = ka')),
-    h('div', { class: 'ex-tools' }, h('button', { class: 'btn ghost', type: 'button', onclick: () => { if (round < goal && !status.textContent.includes('✨')) listen(); } }, '🔁 Réécouter')));
+    h('div', { class: 'ex-stage card' }, game.status, game.lights, h('div', { class: 'rythme' }, game.grid, game.line.el), game.word, drum, h('p', { class: 'kbd-hint muted' }, 'Au clavier : barre d’espace = don, touche K = ka')),
+    h('div', { class: 'ex-tools' }, game.button));
   const press = (kind) => (e) => { if (!e.repeat) { keyAt = performance.now(); hit(kind); } };
   for (const k of [' ', 'd', 'D']) api.key(k, press('don'));
   for (const k of ['k', 'K']) api.key(k, press('ka'));
-  show(patterns[0]);
+  api.onCleanup(game.stop);
   api.progress(0, goal);
-  api.later(listen, 600);
+  next();
 }
 
 // ---------- Défi du « ma » ----------
@@ -625,7 +558,6 @@ ${[1, 2, 3, 4, 5, 6].map((i) => `.adv-map:has(.adv-node:nth-of-type(${i}).done) 
 .japon-bloom:nth-of-type(2) { animation-delay: -1.3s; } .japon-bloom:nth-of-type(3) { animation-delay: -2.4s; } .japon-bloom:nth-of-type(4) { animation-delay: -0.6s; }
 @keyframes japonBloom { 0% { transform: scale(0.72); opacity: 0.55; } 22%, 78% { transform: none; opacity: 1; } 100% { transform: scale(1.04); opacity: 0.55; } }
 /* Défi don / ka : la partition chantée, puis le tambour. */
-.japon-score { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: clamp(2px, 1vw, 8px); width: min(100%, 460px); }
 .japon-cell { display: flex; flex-direction: column; align-items: center; font-weight: 800; line-height: 1.15; border-radius: 14px; padding: 6px 0 4px; }
 .japon-cell i { width: clamp(24px, 7vw, 38px); aspect-ratio: 1; border-radius: 50%; margin-bottom: 4px; }
 .japon-cell.don i { background: #c8452f; } .japon-cell.ka i { border: clamp(5px, 1.5vw, 8px) solid #8c5a34; background: #fff; }
@@ -677,7 +609,7 @@ registerKit({
   accessory,
   memory: {
     sounds: [{ id: 'koto', name: 'Koto', unlock: ['japon', 'etang'] }, { id: 'shamisen', name: 'Shamisen', unlock: ['japon', 'onsen'] }],
-    levels: [{ id: 'japonMiyako', name: 'La gamme miyako-bushi', desc: '6 notes : Mi Fa La Si Do Mi', midis: [64, 65, 69, 71, 72, 76], lights: 'first', color: '#d64550', unlock: ['japon', 'etang'] }],
+    levels: [{ id: 'japonMiyako', name: 'La gamme miyako-bushi', desc: '6 notes : Mi Fa La Si Do Mi', midis: [64, 65, 69, 71, 72, 76], sound: 'koto', style: 'simple', lights: 'first', color: '#d64550', unlock: ['japon', 'etang'] }],
   },
   challenges: { japonDonka, japonMa },
   css,

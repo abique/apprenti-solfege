@@ -22,7 +22,7 @@ Tenue : un masque de renard (きつねのおめん) porté sur le côté de la t
 - Tonique Mi pour toute l'aventure : miyako-bushi = Mi Fa La Si Do, min'yō = Mi Sol La Si Ré. Aucune altération, et les piliers (Mi, La, Si) sont communs : on compare la **même** mélodie, degré pour degré. Le shakuhachi joue min'yō sur Ré (Ré Fa Sol La Do), ses notes naturelles.
 - `ride()` change la vitesse sans marche. Dans la composition, les trois parties durent autant l'une que l'autre (la case allumée reste juste) et la vitesse va de 1 temps par seconde à 7 : la phrase de jo s'entend une fois, celle de ha deux fois, celle de kyū trois fois.
 - `japonMa` : `judgeTaps` juge la note, avec la même tolérance au retard du matériel (de −0,12 à +0,35 s), plus une marge qui grandit avec la longueur du silence et après une erreur, sans jamais dépasser un demi-temps. Aide : au niveau 0 on voit l'eau monter ; aux autres, la brume la cache après un ou deux temps ; après deux erreurs, l'eau revient avec une goutte par temps.
-- `japonDonka` : le rythme et la place du coup sont jugés à part, pour dire à l'enfant ce qui est déjà bon.
+- `japonDonka` : la mesure tourne en boucle (`js/rhythmLoop.js`). Le rythme et la place du coup sont jugés à part, pour dire à l'enfant ce qui est déjà bon ; la ligne de retour a deux étages, « ka » en haut et « don » en bas.
 - Toutes les mélodies sont composées pour l'appli, sauf « Sakura Sakura », air traditionnel nommé sur son bouton.
 
 ## Sources

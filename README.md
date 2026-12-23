@@ -12,7 +12,8 @@ Une petite application web, **100 % statique** (aucun serveur, aucun compte, auc
 | **Les intervalles** | Reconnaître tierces, quintes, octaves… (avec des chansons pour s'en souvenir) | 8 |
 | **Les accords** | Majeur « joyeux », mineur « triste », diminué, augmenté, accords de 7e | 8 |
 | **Défi chrono** | 60 secondes pour lire ou reconnaître à l'oreille un maximum de notes, sur un niveau déjà atteint | — |
-| **Mémoire musicale** | Rejouer une phrase qui gagne une note à chaque réussite, en battant son propre record | 4 |
+| **Jeux de rythme** | Taper avec une musique qui tourne en boucle, et voir où tombent ses coups ; quatre jeux, plus les rythmes appris en aventure | 3 |
+| **Mémoire musicale** | Rejouer une mélodie ou un rythme qui grandit, note par note ou mesure par mesure, en battant son propre record | 4 + 2 |
 | **Aventure** | Voyager avec son compagnon et relever des défis musicaux à chaque étape | — |
 | **Piano libre** | Jouer librement et voir la note s'afficher sur la portée | — |
 | **Salle de concert** | Écouter des morceaux avec leur partition : les notes s'allument pendant la lecture | — |
@@ -34,7 +35,7 @@ Le compagnon part en voyage sur une carte. À chaque étape : une **rencontre**,
 
 Dans toutes les aventures, les personnages, les dessins et les mélodies sont originaux, sauf quelques airs anciens du domaine public, cités dans les documents. Le plan et les sources des sept dernières sont dans [docs/aventures/](docs/aventures/).
 
-Les instruments et les gammes gagnés en aventure deviennent jouables dans **Mémoire musicale**.
+Les instruments et les gammes gagnés en aventure deviennent jouables dans **Mémoire musicale**, et les rythmes dans **Jeux de rythme**.
 
 Tous les instruments et bruits de décor sont synthétisés par l'appli, donc disponibles hors ligne.
 
@@ -52,6 +53,8 @@ Les partitions sont dessinées et jouées par [abcjs](https://github.com/paulros
 - **Difficulté adaptative** : une partie = 10 questions. Avec 8 bonnes réponses sur les 10 dernières, on passe au niveau suivant ; avec 4 ou moins, on redescend réviser. Dans un niveau, les notes les moins bien maîtrisées reviennent plus souvent.
 - **S'entraîner plus facile** : dans un exercice, toucher « Niveau 5/8 ▾ » pour rejouer un niveau déjà atteint. Les niveaux suivants restent verrouillés, et l'entraînement ne change ni le niveau, ni les médailles, ni le compagnon (il rapporte des ♪, sans le bonus 3 étoiles).
 - **Défi chrono** (lire les notes, oreille musicale) : pour gagner en vitesse sur ce qu'on connaît déjà. On choisit un niveau déjà atteint, on se compare seulement à son propre record (par niveau), une erreur montre la bonne réponse et fait perdre un peu de temps, et le défi ne change ni le niveau ni les médailles. Pour l'activer sur un autre exercice, il suffit d'y ajouter une propriété `chrono` (délais après une bonne réponse et après une erreur).
+- **Jeux de rythme** : après l'exemple, la mesure tourne sans s'arrêter, et on entre quand on veut (« Écouter l'exemple » le rejoue au tour suivant). Sous les cases, une ligne montre où chaque coup est tombé : pile, presque, ou en trop. Le retard de l'appareil (son, écran tactile) est mesuré et retiré tout seul. Après trois tours manqués, le tempo ralentit et l'exemple accompagne tout doucement.
+- **Mémoire musicale** : les phrases sont inventées comme de vraies mélodies (une idée, sa réponse, du nouveau, une fin), avec des silences. On repart de la moitié de son record pour ne pas rejouer dix fois le même début. L'instrument « Automatique » suit la gamme (koto pour miyako-bushi, sitar pour Yaman…).
 - **Médailles** par exercice : Débutant → Bronze → Argent → Or → Platine → Diamant. On ne perd jamais une médaille gagnée.
 - **Plusieurs joueurs** sur le même appareil, chacun avec son prénom, son compagnon (12 petites créatures originales) et éventuellement sa photo prise à la webcam.
 - **Un compagnon qui évolue** : Bébé, Apprenti (5 niveaux réussis), Virtuose (14), Maestro (26), tous exercices confondus, avec une petite cérémonie à chaque palier. Chaque exercice lui donne aussi un pouvoir, de la couleur de la médaille. On compte le meilleur niveau atteint : il ne régresse jamais. Les paliers se règlent dans `STAGES` (`js/avatars.js`).
@@ -102,7 +105,10 @@ js/adventures/kits/*.js        Ce que chaque aventure ajoute : instruments, gamm
 js/instruments.js              Lyre, harpe, luth, flûte de Pan, chalumeau, carnyx, trompette, bourdon, percussions
 js/ambience.js                 Bruits de décor, lointains et rares (forêt, source, forge, Nil, désert…)
 js/ambientMusic.js             Musique d'ambiance des aventures : elle s'invente en jouant, dans la gamme du lieu
-js/memory.js                   Mémoire musicale : niveaux, sons à gagner, records
+js/memory.js                   Mémoire musicale : niveaux, sons à gagner, façons de grandir, records
+js/melody.js                   Phrases inventées : motifs, réponses, silences, fins (mémoire et jeux d'écho)
+js/rhythmLoop.js               Moteur des jeux de rythme : boucle, jugement des coups, ligne de retour, mémoire de rythme
+js/rhythm.js                   Jeux de rythme : liste des jeux, rythmes, étoiles
 js/exercises/*.js              Un fichier par exercice (+ runner.js, le moteur commun)
 js/screens/*.js                Écrans : joueurs, profil, accueil, réglages, piano, progrès, salle de concert
 js/library/                    Catalogue des morceaux, chargement d'abcjs, stockage des MIDI importés
@@ -121,7 +127,7 @@ Pour ajuster la difficulté, il suffit de modifier le tableau `LEVELS` en haut d
 
 **Ajouter une aventure** : tout tient dans deux fichiers, le moteur ne change pas. L'histoire est dans `js/adventures/<id>.js` (carte, étapes, mélodies en texte, défis) ; ses instruments, ses gammes, ses bruits de décor, sa tenue et son défi inédit sont dans `js/adventures/kits/<id>.js`. Le guide complet est dans [docs/aventures/GUIDE.md](docs/aventures/GUIDE.md). Ensuite, l'inscrire dans `ADVENTURES` (`js/adventures/index.js`) et ajouter ses deux fichiers à `CORE` dans `sw.js`.
 
-`npm test` vérifie que chaque étape est complète et jouable aux trois niveaux, et `node dev/aventure.mjs photos|jouer|sons <id>` la montre, la joue et l'écoute dans un vrai navigateur (Node ≥ 22 et Chrome).
+`npm test` vérifie que chaque étape est complète et jouable aux trois niveaux, et `node dev/aventure.mjs photos|jouer|sons <id>` la montre, la joue et l'écoute dans un vrai navigateur (Node ≥ 22 et Chrome). `rythme` et `memoire` font jouer le robot aux deux autres jeux.
 
 **Ajouter un morceau à la Salle de concert** : écrire `music/<id>.abc` (deux voix `RH` / `LH`, voir les fichiers existants), l'ajouter dans `js/library/catalog.js` et dans la liste `MUSIC` de `sw.js` (pour le hors-ligne), puis ouvrir <http://localhost:8765/dev/check-music.html> : la page vérifie chaque partition (présence dans `sw.js`, avertissements, durée de chaque mesure, même nombre de mesures aux deux mains).
 

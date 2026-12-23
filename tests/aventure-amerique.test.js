@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import amerique from '../js/adventures/amerique.js';
-import { judgeTurns, pickTuning } from '../js/adventures/kits/amerique.js';
+import { pickTuning, sungTogether, turnTolerance } from '../js/adventures/kits/amerique.js';
+import { judgeLap } from '../js/rhythmLoop.js';
 import { MODES, scoreBeats } from '../js/adventures/score.js';
 
 const step = (id) => amerique.steps.find((s) => s.id === id);
@@ -45,16 +46,20 @@ test('amérique : dans « chacun son tour », les deux voix ne se marchent jamai
 
 test('amérique : chanter dans les silences est accepté, même un peu en retard', () => {
   for (const { pulse, rounds } of step('neige').challenge.levels) for (const r of rounds) {
-    const at = (part) => [0, 8, 16].flatMap((c) => [...r[part]].flatMap((x, i) => (x === 'X' ? [(c + i) * pulse] : [])));
+    const at = (part) => [...r[part]].flatMap((x, i) => (x === 'X' ? [i * pulse] : []));
     const [mine, theirs] = [at('toi'), at('elle')];
-    const judge = (taps) => judgeTurns(mine, theirs, taps, pulse);
+    const [length, tolerance] = [r.elle.length * pulse, turnTolerance(pulse)];
+    const tap = (times) => times.map((t) => ({ t }));
+    const judge = (times) => judgeLap(tap(mine), tap(times), { length, tolerance });
     assert.ok(judge(mine).ok, r.name);
     assert.ok(judge(mine.map((t, i) => t + 0.09 + (i % 2 ? 0.04 : -0.04))).ok, `${r.name}, avec le retard d’une tablette`);
     assert.ok(!judge([]).ok, 'ne rien jouer ne compte pas');
-    const together = judge(theirs);
+    // L'appareil est réglé dès le premier tour réussi : chanter avec elle ne peut plus passer pour du retard.
+    const known = (times) => judgeLap(tap(mine), tap(times), { length, tolerance, range: [-0.11, 0.11] });
+    const together = known(theirs);
     assert.ok(!together.ok, `${r.name} : chanter en même temps qu’elle ne compte pas`);
-    assert.equal(together.bumps, theirs.length);
-    assert.ok(!judge([...mine, ...theirs].sort((a, b) => a - b)).ok, 'taper tout le temps ne compte pas');
+    assert.equal(sungTogether(theirs, tap(theirs), known(theirs), length, tolerance), together.extra.length);
+    assert.ok(!known([...mine, ...theirs].sort((a, b) => a - b)).ok, 'taper tout le temps ne compte pas');
     assert.ok(!judge(mine.slice(0, Math.floor(mine.length / 2))).ok, 'la moitié ne suffit pas');
   }
 });

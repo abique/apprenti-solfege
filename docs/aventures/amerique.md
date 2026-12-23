@@ -20,7 +20,7 @@ Sur la carte, chaque paysage retrouve ses couleurs dès que son étape est réus
 ### Les deux défis inédits
 
 - **`sentierAccord`** : deux tambours d'eau. On écoute le modèle, puis le sien, et on tend (↑) ou on détend (↓) la peau jusqu'à la même note. Espace : réécouter les deux. Entrée : valider. Après deux erreurs, on dit le sens et le bon bouton brille.
-- **`sentierTour`** : Pouffine chante, on pose ses sons dans ses silences. Cinq tours sans arrêt : elle seule, elle avec l'exemple, puis trois tours pour jouer. Chaque réussite la fait un peu plus rire, et c'est elle qui perd. Après une erreur, c'est plus lent ; après deux, la petite voix de l'exemple reste.
+- **`sentierTour`** : Pouffine chante, on pose ses sons dans ses silences. La ronde tourne sans s'arrêter (`js/rhythmLoop.js`) : elle seule, elle avec l'exemple, puis à toi, aussi longtemps qu'il faut ; deux tours réussis suffisent. Chaque réussite la fait un peu plus rire, et c'est elle qui perd. Après trois tours manqués, c'est un peu plus lent et la petite voix de l'exemple revient.
 
 ## Nos choix de respect
 

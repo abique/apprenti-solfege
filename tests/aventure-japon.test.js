@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import japon, { ride } from '../js/adventures/japon.js';
-import { donkaSyllables, judgeDonka, judgeMa, maTolerance } from '../js/adventures/kits/japon.js';
+import { donkaSyllables, judgeMa, maTolerance } from '../js/adventures/kits/japon.js';
 import { modeTune, scoreBeats, tune } from '../js/adventures/score.js';
 import { recipeScore } from '../js/adventures/challenges.js';
 import { midiToNote, noteName } from '../js/music.js';
@@ -46,20 +46,6 @@ test('japon : don, ka, doko, kara', () => {
   assert.equal(say('D-KKD-K-'), 'don - ka ra don - ka -');
   assert.deepEqual(step('pont').challenge.patterns[1].map((p) => p.name), ['don doko don', 'don don ka kara', 'don doko don ka', 'doko don ka ka']);
   for (const p of step('pont').challenge.patterns.flat()) assert.match(p.hits, /^D[DK-]{7}$/);
-});
-
-test('japon : au taiko, on juge le rythme et la place du coup, pas le retard du matériel', () => {
-  const bar = [{ t: 0, kind: 'don' }, { t: 0.6, kind: 'don' }, { t: 1.2, kind: 'ka' }];
-  const twice = [...bar, ...bar.map((x) => ({ ...x, t: x.t + 2.4 }))];
-  const late = (list, dt) => list.map((x) => ({ ...x, t: x.t + dt }));
-  assert.ok(judgeDonka(twice, twice, 0.13).ok);
-  assert.ok(judgeDonka(twice, late(twice, 0.2), 0.13).ok, 'tablette avec 200 ms de retard');
-  assert.ok(judgeDonka(twice, twice.map((x, i) => ({ ...x, t: x.t + (i % 2 ? 0.07 : -0.05) })), 0.13).ok);
-  assert.ok(!judgeDonka(twice, [], 0.13).ok);
-  const swapped = twice.map((x) => ({ ...x, kind: x.kind === 'don' ? 'ka' : 'don' }));
-  assert.deepEqual(judgeDonka(twice, swapped, 0.13), { ok: false, rhythm: true }, 'bon rythme, mauvaise place');
-  assert.ok(!judgeDonka(twice, twice.map((x) => ({ ...x, kind: 'don' })), 0.13).ok, 'tout au milieu');
-  assert.ok(!judgeDonka([{ t: 0, kind: 'don' }], [{ t: 0, kind: 'don' }, { t: 0.6, kind: 'ka' }], 0.13).ok, 'un ka en trop');
 });
 
 test('japon : le ma, trop tôt, au bon moment, trop tard', () => {

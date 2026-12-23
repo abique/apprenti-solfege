@@ -83,7 +83,7 @@ Au palais des ragas, chaque moment du jour a sa musique. Ce matin, quelqu'un a c
 |---|---|---|---|---|
 | 1 | La tour d'avant l'aube | Mogra, éléphante (« jasmin ») | bourdon, Sa, Sa Re Ga Ma | `echo` chanté |
 | 2 | Le jardin aux lotus | Nilam, paon (« saphir ») | le raga et son heure | `quiz` : aube, midi ou soir ? |
-| 3 | La cour des tambours | Gili, écureuil palmiste | tabla, bols, teental | **`indeTala`** : frapper, ou geste vide |
+| 3 | La cour des tambours | Gili, écureuil palmiste | tabla, bols, teental | **`indeTala`** : frapper, ou geste vide, sur une roue qui ne s'arrête pas |
 | 4 | Le mur tout chaud | Chipi, gecko | sitar et meend, Bhupali | `quiz` : la note glisse-t-elle ? |
 | 5 | Le grand banian | Mitou, perruche | tihai et sam | **`indeTihai`** : où commencer ? |
 | 6 | Le grand cadran solaire | Kesar, tigreau (« safran ») | alap, gat, tihai ; Deshkar | `compose` |

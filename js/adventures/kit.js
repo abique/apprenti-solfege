@@ -27,7 +27,8 @@ function add(into, items = {}, what, id) {
  *   accessory?: {id:string, name:string, svg:string, onBody?:boolean, coversEyes?:boolean}
  *                                    tenue gagnée à la fin (repère 120 × 120 des créatures). onBody : elle ne monte pas
  *                                    avec la tête (collier) ; coversEyes : coiffe d'où dépassent les yeux de la grenouille
- *   memory?: {sounds?:object[], levels?:object[]},   voir js/memory.js ; unlock : l'étape qui les fait gagner
+ *   memory?: {sounds?:object[], levels?:object[]},   voir js/memory.js ; unlock : l'étape qui les fait gagner ;
+ *                                    d'une gamme, sound : l'instrument « Automatique », style : 'simple' ou 'vif' (melody.js)
  *   challenges?: object,             { type: (api, spec, level) => void }, voir challenges.js
  *   css?: string,                    style des pads (.pads-<instrument>) et du défi inédit
  * }} kit

@@ -5,12 +5,13 @@
 // Rien ici n'imite une cérémonie, ni la voix de chanteuses ou de chanteurs autochtones : « gorge » est un hululement de
 // harfang, « sentierVoix » et « sentierChoeur » sont des animaux qui fredonnent (voir docs/aventures/amerique.md).
 import { registerKit } from '../kit.js';
-import { getCtx, stopMusic } from '../../audio.js';
+import { stopMusic } from '../../audio.js';
 import { bed, between, calls } from '../../ambience.js';
 import { creatureSVG } from '../../avatars.js';
 import { companionSVG } from '../../companion.js';
 import { filter, gain, glide, noise, osc, playInstrument, voice } from '../../instruments.js';
 import { freqOfMidi } from '../../music.js';
+import { rhythmGame } from '../../rhythmLoop.js';
 import { animate, fr, h } from '../../ui.js';
 
 // ---------- Instruments mélodiques ----------
@@ -420,145 +421,105 @@ function sentierAccord(api, spec, level) {
 }
 
 // ---------- Défi : chacun son tour ----------
-/**
- * A-t-on bien posé ses sons dans les silences de l'autre ? Tous les temps sont en secondes.
- * Le retard commun (son, écran, doigt) est retiré, mais jamais au point de prendre la place de l'autre pour la sienne.
- * @returns {{ok:boolean, hit:number, missed:number, extra:number, bumps:number}} extra : sons en trop ; bumps : parmi eux, ceux chantés en même temps que l'autre
- */
-export function judgeTurns(mine, theirs, taps, pulse) {
-  const tolerance = Math.min(0.17, pulse * 0.42);
-  const maxLate = Math.min(0.25, pulse * 0.5);
-  const near = (list, t) => list.some((x) => Math.abs(x - t) <= tolerance);
-  let best = { hit: 0, free: taps };
-  const nearest = (t) => mine.reduce((a, b) => (Math.abs(b - t) < Math.abs(a - t) ? b : a));
-  for (const late of new Set([0, ...taps.map((t) => t - nearest(t))])) {
-    if (late < -0.1 || late > maxLate) continue;
-    const free = taps.map((t) => t - late);
-    let hit = 0;
-    for (const e of mine) {
-      let k = -1;
-      free.forEach((t, i) => { if (Math.abs(t - e) <= tolerance && (k < 0 || Math.abs(t - e) < Math.abs(free[k] - e))) k = i; });
-      if (k >= 0) { hit++; free.splice(k, 1); }
-    }
-    if (hit > best.hit) best = { hit, free };
-  }
-  const { hit, free } = best;
-  const missed = mine.length - hit;
-  return { hit, missed, extra: free.length, bumps: free.filter((t) => near(theirs, t)).length, ok: hit > 0 && missed + free.length <= Math.floor(mine.length * 0.25) };
-}
-
-const LISTEN = 2; // tours pour écouter : elle seule, puis avec un exemple tout doux…
-const PLAY = 3; // … et tours pour jouer, sans que la musique s'arrête
+/** Combien de sons en trop sont tombés en même temps que ceux de l'autre ? (résultat de judgeLap) */
+export const sungTogether = (theirs, taps, { extra, offset }, length, tolerance) => extra.filter((k) => theirs.some((t) => {
+  const d = Math.abs(taps[k].t - offset - t) % length;
+  return Math.min(d, length - d) <= tolerance;
+})).length;
+/** Assez large pour chanter, jamais au point de prendre la place de l'autre pour la sienne. */
+export const turnTolerance = (pulse) => Math.min(0.17, pulse * 0.42);
 
 function sentierTour(api, spec, level) {
-  const { pulse: base, rounds } = spec.levels[level];
-  const steps = rounds[0].elle.length;
+  const { pulse, rounds } = spec.levels[level];
+  const count = rounds[0].elle.length;
   let round = 0;
-  let misses = 0;
-  let taps = null;
-  let origin = 0;
-  let pulse = base;
 
   const face = (draw) => ['idle', 'sing'].map((mood) => h('span', { class: `tour-visage ${mood}`, html: draw(mood) }));
   const pad = h('button', { class: 'tap-pad tour-rond moi', type: 'button', 'aria-label': 'Chanter' },
     ...face((mood) => companionSVG(api.profile, { mood, size: '100%' })), h('small', {}, 'Tape ici'));
   const her = h('div', { class: 'tour-rond elle', 'aria-hidden': 'true' }, ...face((mood) => creatureSVG(spec.who, { mood, size: '100%' })), h('small', {}, spec.who.name));
   const row = (who, name) => {
-    const cells = Array.from({ length: steps }, () => h('span', { class: 'pas' }));
-    return { cells, el: h('div', { class: `tour-piste ${who}` }, h('strong', {}, name), h('div', {}, cells)) };
+    const cells = Array.from({ length: count }, () => h('span', { class: 'pas' }));
+    const box = h('div', {}, cells);
+    return { cells, box, el: h('div', { class: `tour-piste ${who}` }, h('strong', {}, name), box) };
   };
   const top = row('elle', spec.who.name);
   const low = row('moi', 'Toi');
-  const status = h('p', { class: 'adv-ask', 'aria-live': 'assertive' });
-
-  const at = (part) => [...rounds[round][part]].flatMap((c, i) => (c === 'X' ? [i] : []));
-  const every = (part, from, count) => Array.from({ length: count }, (_, c) => at(part).map((i) => ((from + c) * steps + i) * pulse)).flat();
   function sing(el, ms) { el.classList.add('chante'); api.later(() => el.classList.remove('chante'), ms); }
   const giggle = (n) => Array.from({ length: n }, (_, i) => playInstrument('gorge', 76 - (i % 4) * 2, { delay: 0.25 + i * 0.13, dur: 0.08, vel: 0.7, kind: 'sfx', quiet: true }));
+
+  // La ronde tourne sans s'arrêter : elle seule, puis avec un exemple tout doux, puis à toi (voir rhythmLoop.js).
+  const game = rhythmGame({
+    later: api.later, hint: spec.hint, ready: (on) => pad.classList.toggle('ready', on),
+    listenText: ({ name }, lap) => (lap.left ? `Écoute ${spec.who.name} : « ${name} »` : 'Ta place est dans ses silences…'),
+    playText: 'À toi, tape dans ses silences !',
+    cells: ({ steps }) => steps.map((s) => h('span', { class: `pas${s ? ' plein' : ''}` })),
+    place(cells, { elle }) {
+      low.cells = cells;
+      low.box.replaceChildren(...cells);
+      top.cells.forEach((c, i) => { c.className = `pas${elle[i] === 'X' ? ' plein' : ''}`; });
+    },
+    guide(i, lap, delay) {
+      if (rounds[round].elle[i] !== 'X') return;
+      playInstrument('gorge', spec.hers, { delay, dur: Math.min(0.32, lap.pulse * 0.62), vel: 0.8 });
+      api.later(() => sing(her, Math.min(260, lap.pulse * 600)), delay * 1000 + 30);
+    },
+    model(step, delay, vel, lap) {
+      if (!lap.left) playInstrument('gorge', spec.mine, { delay, dur: Math.min(0.24, lap.pulse * 0.5), vel: Math.min(vel, 0.42) });
+    },
+    onTick(i) {
+      top.cells.forEach((c, k) => c.classList.toggle('now', k === i));
+      if (i === 0) low.cells.forEach((c) => c.classList.remove('pose', 'glisse'));
+    },
+    advise(r, lap) {
+      const theirs = [...rounds[round].elle].flatMap((c, i) => (c === 'X' ? [i * lap.pulse] : []));
+      const bumps = sungTogether(theirs, lap.taps, r, lap.steps * lap.pulse, turnTolerance(pulse));
+      // Le conseil porte sur ce qui a le plus gêné : chanter ensemble, ou oublier sa place.
+      return bumps && bumps * 2 >= r.missed.length + r.extra.length ? spec.bump : null;
+    },
+    onTrouble: api.bad,
+    onWin(errors) {
+      top.cells.forEach((c) => c.classList.remove('now'));
+      game.status.textContent = fr(spec.laughs[Math.min(round, spec.laughs.length - 1)]);
+      round++;
+      const over = round >= rounds.length;
+      api.progress(round, rounds.length);
+      api.good(undefined, errors);
+      her.classList.add(over ? 'eclate' : 'fremit');
+      if (over) her.firstChild.innerHTML = creatureSVG(spec.who, { mood: 'happy', size: '100%' });
+      giggle([3, 6, 14][Math.min(2, round - 1 + (over ? 2 : 0))]);
+      api.later(() => { her.classList.remove('fremit'); if (over) api.done(); else next(); }, over ? 3000 : 2600);
+    },
+  });
+  const next = () => {
+    const { name, elle, toi } = rounds[round];
+    game.start({ name, elle, steps: [...toi].map((c) => (c === 'X' ? {} : null)), pulse, tolerance: turnTolerance(pulse) });
+  };
 
   function tap() {
     playInstrument('gorge', spec.mine, { dur: Math.min(0.28, pulse * 0.6), vel: 0.85, quiet: true, kind: 'sfx' });
     animate(pad, 'hit');
     sing(pad, 220);
-    if (!taps) return;
-    const t = getCtx().currentTime - origin;
-    taps.push(t);
     // Un petit repère tout de suite : la trace de pas se pose, ou elle glisse sur celle de l'autre.
-    const i = Math.round((t - 0.05) / pulse);
-    if (i < LISTEN * steps) return;
-    const good = rounds[round].toi[i % steps] === 'X';
-    low.cells[i % steps].classList.add(good ? 'pose' : 'glisse');
+    const got = game.hit();
+    if (got) low.cells[got.step].classList.add(got.good ? 'pose' : 'glisse');
   }
   pad.addEventListener('pointerdown', (e) => { e.preventDefault(); tap(); });
   let spaceAt = -1000;
   // Clavier (Entrée) et lecteurs d'écran ; la barre d'espace est déjà comptée par api.key.
   pad.addEventListener('click', (e) => { if (e.detail === 0 && performance.now() - spaceAt > 600) tap(); });
-
-  function run() {
-    stopMusic();
-    pulse = base * (1 + Math.min(misses, 3) * 0.12); // plus lent après une erreur
-    const lead = 0.5;
-    const total = LISTEN + PLAY;
-    const now = rounds[round];
-    top.cells.forEach((c, i) => { c.className = `pas${now.elle[i] === 'X' ? ' plein' : ''}`; });
-    low.cells.forEach((c, i) => { c.className = `pas${now.toi[i] === 'X' ? ' plein' : ''}`; });
-    pad.classList.remove('ready');
-    status.textContent = fr(`Écoute ${spec.who.name} : « ${now.name} »`);
-    for (const t of every('elle', 0, total)) {
-      playInstrument('gorge', spec.hers, { delay: lead + t, dur: Math.min(0.32, pulse * 0.62), vel: 0.8 });
-      api.later(() => sing(her, Math.min(260, pulse * 600)), (lead + t) * 1000 + 30);
-    }
-    // L'exemple : un petit écho là où l'enfant chantera. Il reste après deux erreurs.
-    for (const t of every('toi', 1, misses > 1 ? total - 1 : 1)) playInstrument('gorge', spec.mine, { delay: lead + t, dur: Math.min(0.24, pulse * 0.5), vel: 0.42 });
-    origin = getCtx().currentTime + 0.03 + lead;
-    taps = [];
-    for (let i = 0; i < total * steps; i++) {
-      api.later(() => {
-        const k = i % steps;
-        if (k === 0) low.cells.forEach((c) => c.classList.remove('pose', 'glisse'));
-        [top, low].forEach((r) => r.cells.forEach((c, j) => c.classList.toggle('now', j === k)));
-      }, (lead + i * pulse) * 1000 + 30);
-    }
-    api.later(() => { status.textContent = fr('Ta place est dans ses silences…'); }, (lead + steps * pulse) * 1000);
-    api.later(() => { status.textContent = fr('À toi, tape dans ses silences !'); pad.classList.add('ready'); }, (lead + (LISTEN * steps - 0.6) * pulse) * 1000);
-    api.later(finish, (lead + total * steps * pulse) * 1000 + 300);
-  }
-  function finish() {
-    const mine = every('toi', LISTEN, PLAY);
-    const played = taps.filter((t) => t > (LISTEN * steps - 0.55) * pulse);
-    taps = null;
-    pad.classList.remove('ready');
-    [top, low].forEach((r) => r.cells.forEach((c) => c.classList.remove('now')));
-    const result = judgeTurns(mine, every('elle', LISTEN, PLAY), played, pulse);
-    if (result.ok) {
-      status.textContent = fr(spec.laughs[Math.min(round, spec.laughs.length - 1)]);
-      round++;
-      misses = 0;
-      api.progress(round, rounds.length);
-      api.good();
-      her.classList.add(round >= rounds.length ? 'eclate' : 'fremit');
-      if (round >= rounds.length) her.firstChild.innerHTML = creatureSVG(spec.who, { mood: 'happy', size: '100%' });
-      giggle([3, 6, 14][Math.min(2, round - 1 + (round >= rounds.length ? 2 : 0))]);
-      api.later(() => { her.classList.remove('fremit'); if (round >= rounds.length) api.done(); else run(); }, round >= rounds.length ? 3000 : 2600);
-      return;
-    }
-    misses++;
-    status.textContent = fr('On recommence ?');
-    api.bad(!played.length ? 'Tape sur le grand rond (ou la barre d’espace) quand je dis « À toi » !'
-      // Le conseil porte sur ce qui a le plus gêné : chanter ensemble, ou oublier sa place.
-      : result.bumps * 2 >= result.missed + result.extra && result.bumps ? spec.bump
-        : misses > 1 ? 'Je t’aide : écoute la petite voix, et chante avec elle. Je ralentis aussi !' : spec.hint);
-    api.later(run, 2600);
-  }
-
-  api.panel.replaceChildren(h('div', { class: 'ex-stage card tour' }, status, h('div', { class: 'tour-duo' }, pad, her), h('div', { class: 'tour-pistes', 'aria-hidden': 'true' }, top.el, low.el)));
+  api.panel.replaceChildren(
+    h('div', { class: 'ex-stage card tour' }, game.status, game.lights, h('div', { class: 'tour-duo' }, pad, her),
+      h('div', { class: 'tour-pistes', 'aria-hidden': 'true' }, top.el, low.el, h('div', { class: 'tour-piste retour' }, h('strong', {}, 'Tes sons'), game.line.el)), game.word),
+    h('div', { class: 'ex-tools' }, game.button));
   api.key(' ', (e) => {
     if (e.repeat) return;
     spaceAt = performance.now();
     tap();
   });
+  api.onCleanup(game.stop);
   api.progress(0, rounds.length);
-  api.later(run, 500);
+  next();
 }
 
 // ---------- Style ----------
@@ -611,7 +572,8 @@ const css = `
 .tour-piste { display: grid; grid-template-columns: 74px 1fr; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 16px; background: #eef2fd; }
 .tour-piste.moi { background: color-mix(in srgb, var(--c) 14%, white); }
 .tour-piste strong { font-size: 0.95rem; }
-.tour-piste > div { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; justify-items: center; align-items: center; }
+.tour-piste.retour { background: none; padding-top: 0; padding-bottom: 0; }
+.tour-piste > div:not(.coups) { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; justify-items: center; align-items: center; }
 .pas { width: min(100%, 34px); aspect-ratio: 1; border-radius: 50%; border: 3px solid transparent; display: grid; place-items: center; }
 .pas::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #c9cfe6; }
 .pas.plein { background: #8fa3e0; border-color: #6f86cf; }
@@ -644,7 +606,7 @@ registerKit({
   accessory: { id: 'sentierEcharpe', name: 'Écharpe de l’aurore', svg: scarf, onBody: true },
   memory: {
     sounds: [{ id: 'cedre', name: 'Flûte en cèdre', unlock: ['amerique', 'canyon'] }, { id: 'tambourEau', name: 'Tambour d’eau', unlock: ['amerique', 'lac'] }],
-    levels: [{ id: 'sentierPenta', name: 'La gamme de la flûte', desc: '6 notes : Mi, Sol, La, Si, Ré, Mi', midis: [64, 67, 69, 71, 74, 76], lights: 'first', color: '#c07a45', unlock: ['amerique', 'canyon'] }],
+    levels: [{ id: 'sentierPenta', name: 'La gamme de la flûte', desc: '6 notes : Mi, Sol, La, Si, Ré, Mi', midis: [64, 67, 69, 71, 74, 76], sound: 'cedre', style: 'simple', lights: 'first', color: '#c07a45', unlock: ['amerique', 'canyon'] }],
   },
   challenges: { sentierAccord, sentierTour },
   css,

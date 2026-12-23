@@ -4,6 +4,8 @@
 //   node dev/aventure.mjs sons   <id> [instrument…]      justesse et volume de chaque instrument du kit, à côté du piano
 //   node dev/aventure.mjs ambiances <id> [secondes] [dossier]   écoute l'ambiance de chaque étape : volume, aigus, sifflements ;
 //                                                        avec un dossier : un spectrogramme et un fichier .wav par étape
+//   node dev/aventure.mjs rythme  [jeu|tout] [niveau]   le robot joue les jeux de rythme
+//   node dev/aventure.mjs memoire [niveau|tout] [note|mesure] [tours]   le robot joue à la mémoire musicale
 //   node dev/aventure.mjs page   <route> <fichier.png> [LxH] [script.js]   une page, après un script facultatif
 // Chrome est lancé à part, avec un profil vide et temporaire, et l'appli est servie depuis ce dossier.
 // Le robot sait jouer les défis de challenges.js ; un défi inédit a le sien dans dev/robots/<type>.js (voir plus bas).
@@ -123,6 +125,39 @@ const HELPERS = `
       const [{ CATEGORIES }, { getTrack }] = await Promise.all(['js/exercises/index.js', 'js/adaptive.js'].map((f) => import(new URL(f, document.baseURI).href)));
       for (const c of CATEGORIES) getTrack(T.store.profile, c.id).level = Math.min(c.levels.length - 1, Math.ceil((n * c.levels.length) / 3));
     },
+    hitOn: (el) => el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })),
+    /**
+     * Joue un jeu de rythme en boucle (js/rhythmLoop.js), une case allumée après l'autre, jusqu'à la fin du défi.
+     * Premier tour : rien. Deuxième : un coup sur chaque case (il doit être refusé). Ensuite : le bon rythme.
+     *   tap(case, rang, tour) : le coup à jouer ; alone : tours sans tambour, où la lumière s'éteint aussi ;
+     *   ear : instrument de l'exemple, quand les cases ne disent rien : le robot retient ce qu'il a entendu.
+     */
+    async follow(cells, tap, { alone = 0, ear = null } = {}) {
+      let turns = 0, last = -1, start = 0, beat = 0, known = null, all = [];
+      const filled = (c) => ['on', 'plein', 'grand', 'don', 'ka'].some((x) => c.classList.contains(x));
+      const wanted = (i) => (ear ? known?.has(i) : filled(all[i]));
+      while (document.querySelector('.dots')) {
+        const before = all[0];
+        all = T.all(cells);
+        if (all[0] !== before) { last = -1; start = 0; known = null; }
+        const i = all.findIndex((c) => c.classList.contains('now'));
+        if (i >= 0 && i !== last) {
+          const now = performance.now();
+          if (i > last && start) beat = (now - start) / i;
+          const mine = document.querySelector('.ready, .pret') && !/Prépare|On compte/.test(T.status());
+          if (i === 0) {
+            if (ear && start && !known) known = new Set(T.played.filter((n) => n.name === ear && !n.quiet && n.at > start - 180 && n.at < now - 180).map((n) => Math.round((n.at + 75 - start) / beat)));
+            start = now;
+            if (mine) turns++;
+            // Sans tambour ni lumière, il compte dans sa tête.
+            if (mine && turns > 2) for (let k = all.length; k < all.length * (1 + alone); k++) if (wanted(k % all.length)) setTimeout(() => { if (T.status().includes('Chut')) tap(all[k % all.length], k % all.length, turns); }, k * beat);
+          }
+          if (mine && (turns === 2 || (turns > 2 && wanted(i)))) tap(all[i], i, turns);
+          last = i;
+        }
+        await T.sleep(8);
+      }
+    },
     async phase(adv, step, i) {
       await T.go('#/adventure/' + adv); await T.go('#/adventure/' + adv + '/' + step);
       await T.until(() => document.querySelector('.adv-step'));
@@ -181,18 +216,9 @@ const ROBOTS = {
       for (const m of notes) { T.all('.pad')[midis.indexOf(m)].click(); await T.sleep(50); }
     }
   },
-  async rhythm(T, spec) {
-    // Un premier essai sans rien taper, puis en rythme avec la lumière.
+  async rhythm(T, spec, level) {
     const pad = document.querySelector('.tap-pad');
-    let turns = 0, was = false;
-    new MutationObserver((ms) => {
-      const isReady = pad.classList.contains('ready');
-      if (isReady && !was) turns++;
-      was = isReady;
-      if (turns < 2 || !isReady) return;
-      for (const m of ms) if (m.target.classList.contains('now') && !(m.oldValue || '').includes('now') && m.target.classList.contains('on')) pad.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
-    }).observe(document.querySelector('.ex-stage'), { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
-    await T.until(() => !document.querySelector('.dots'), 120000);
+    await T.follow('.beat', () => T.hitOn(pad), { alone: spec.ghost?.[level] || 0, ear: spec.ear ? spec.instrument : null });
   },
   async compose(T, spec) {
     const pick = (c) => T.all('.answer').find((b) => T.text(b).includes(c.name)).click();
@@ -406,6 +432,80 @@ const commands = {
     console.table(rows);
   },
 
+  /** Les jeux de rythme (jeux et rythmes de voyage) : le robot se trompe un peu, puis joue juste, jusqu'aux étoiles. */
+  async rythme(gameId = 'tout', levelText = '1') {
+    const level = Number(levelText);
+    const { ALL_RHYTHM_GAMES } = await import('../js/rhythm.js');
+    const games = ALL_RHYTHM_GAMES.filter((g) => gameId === 'tout' || g.id === gameId);
+    if (!games.length) throw new Error(`Jeux : ${ALL_RHYTHM_GAMES.map((g) => g.id).join(', ')}`);
+    const run = async ({ id, challenge }) => {
+      const t = await ready();
+      const own = ROBOTS[challenge.type];
+      const r = await t.run(`
+        const { ALL_RHYTHM_GAMES } = await import(new URL('js/rhythm.js', document.baseURI).href);
+        const game = ALL_RHYTHM_GAMES.find((g) => g.id === '${id}');
+        T.player({ done: game.step ? { [game.adv.id]: game.adv.steps.map((s) => s.id) } : {} });
+        await T.go('#/rhythm/${id}/${level}');
+        const start = performance.now();
+        const robot = ${own ? `({ ${own.toString()} }).${challenge.type}` : `(await import(new URL('dev/robots/${challenge.type}.js', document.baseURI).href)).default`};
+        await Promise.race([robot(T, game.challenge, ${level}), T.sleep(150000)]);
+        const over = document.querySelector('.summary');
+        return { ok: !!over, seconds: Math.round((performance.now() - start) / 1000), text: over ? T.text(over).slice(0, 90) : T.status() + ' / ' + T.text(document.querySelector('.coups-mot')), saved: JSON.stringify(T.store.profile.rhythm) };`);
+      const problems = [...new Set(t.problems)];
+      await t.close();
+      console.log(`${r.ok && !problems.length ? '✔' : '✖'} ${id} (niveau ${level}) en ${r.seconds} s : ${r.text} ${r.saved} ${problems.join(' ; ')}`);
+      if (!r.ok || problems.length) process.exitCode = 1;
+    };
+    for (let i = 0; i < games.length; i += 3) await Promise.all(games.slice(i, i + 3).map(run)); // trois à la fois : les robots ont besoin d'une horloge régulière
+  },
+
+  /** La mémoire musicale : le robot écoute, rejoue `tours` phrases, puis se trompe trois fois. */
+  async memoire(levelId = 'tout', step = 'note', tours = '4') {
+    const { ALL_MEMORY } = await import('../js/memory.js');
+    const levels = ALL_MEMORY.filter((l) => levelId === 'tout' || l.id === levelId);
+    if (!levels.length) throw new Error(`Niveaux : ${ALL_MEMORY.map((l) => l.id).join(', ')}`);
+    const run = async (level) => {
+      const t = await ready();
+      const r = await t.run(`
+        const { ALL_MEMORY } = await import(new URL('js/memory.js', document.baseURI).href);
+        const level = ALL_MEMORY.find((l) => l.id === '${level.id}');
+        const p = T.player({ done: level.unlock ? { [level.unlock[0]]: T.ADVENTURE_BY_ID[level.unlock[0]].steps.map((s) => s.id) } : {} });
+        p.settings.memoryStep = '${step}';
+        const start = performance.now();
+        await T.go('#/memory/' + level.id);
+        const log = [];
+        let wins = 0, wrong = 0;
+        while (!document.querySelector('.summary')) {
+          T.played.length = 0;
+          await T.until(() => T.status().startsWith('À toi') || document.querySelector('.summary'), 60000);
+          if (document.querySelector('.summary')) break;
+          const heard = T.played.filter((n) => !n.quiet);
+          const bad = wins >= ${Number(tours)};
+          const zero = heard[0].at, from = performance.now() + 60;
+          if (!bad) log.push(heard.length);
+          if (level.rhythm) {
+            const pad = document.querySelector('.tap-pad');
+            // Un enfant un peu plus lent que le modèle ; pour se tromper, il avale un silence.
+            for (const [i, n] of heard.entries()) { const at = from + (n.at - zero) * 1.12 * (bad && i ? 0.55 + 0.45 * (i % 2) : 1); await T.sleep(Math.max(0, at - performance.now())); T.hitOn(pad); }
+          } else {
+            const pads = T.all('.pad');
+            if (bad) pads[(level.midis.indexOf(heard[0].midi) + 1) % pads.length].click();
+            else for (const n of heard) { pads[level.midis.indexOf(n.midi)].click(); await T.sleep(40); }
+          }
+          if (bad) wrong++; else wins++;
+          await T.sleep(500);
+          await T.until(() => !T.status().startsWith('À toi') || document.querySelector('.summary'), 8000);
+        }
+        return { seconds: Math.round((performance.now() - start) / 1000), log, wrong, name: T.text(document.querySelector('.ex-level')), text: T.text(document.querySelector('.summary')).slice(0, 110), saved: JSON.stringify(T.store.profile.memory) };`);
+      const problems = [...new Set(t.problems)];
+      await t.close();
+      const ok = r.wrong === 3 && r.log.length === Number(tours) && !problems.length;
+      console.log(`${ok ? '✔' : '✖'} ${r.name} en ${r.seconds} s, phrases de ${r.log.join(', ')} : ${r.text} ${r.saved} ${problems.join(' ; ')}`);
+      if (!ok) process.exitCode = 1;
+    };
+    for (let i = 0; i < levels.length; i += 4) await Promise.all(levels.slice(i, i + 4).map(run));
+  },
+
   async page(route, file, size = '1100x860', script) {
     const [w, h] = size.split('x').map(Number);
     const t = await ready({ width: w, height: h, mobile: w < 500 });
@@ -417,7 +517,7 @@ const commands = {
 };
 
 try {
-  if (!commands[command]) throw new Error('Usage : node dev/aventure.mjs photos|jouer|sons|ambiances <aventure> … (voir le début du fichier)');
+  if (!commands[command]) throw new Error('Usage : node dev/aventure.mjs photos|jouer|sons|ambiances <aventure>, ou rythme|memoire … (voir le début du fichier)');
   await commands[command](...args);
 } catch (e) {
   console.error(e.message);

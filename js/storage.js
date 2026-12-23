@@ -45,6 +45,7 @@ export function normalizeProfile(p) {
     progress: p.progress && typeof p.progress === 'object' ? p.progress : {},
     chrono: p.chrono && typeof p.chrono === 'object' ? p.chrono : {}, // records du défi chrono
     memory: p.memory && typeof p.memory === 'object' ? p.memory : {}, // records de la mémoire musicale : { <niveau>: { best, runs } }
+    rhythm: p.rhythm && typeof p.rhythm === 'object' ? p.rhythm : {}, // étoiles des jeux de rythme : { '<jeu>/<niveau>': { stars, runs } }
     adventures: p.adventures && typeof p.adventures === 'object' ? p.adventures : {}, // { <aventure>: { done: [étapes], recipe } }
     companionStage: Math.min(3, Math.max(0, Math.floor(Number(p.companionStage)) || 0)), // stade d'évolution déjà fêté
   };

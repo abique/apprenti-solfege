@@ -6,6 +6,7 @@ import { getCtx, stopMusic } from '../../audio.js';
 import { voice, osc, gain, filter, noise, playInstrument } from '../../instruments.js';
 import { bed, between, calls } from '../../ambience.js';
 import { freqOfMidi } from '../../music.js';
+import { rhythmGame } from '../../rhythmLoop.js';
 import { h, fr, animate } from '../../ui.js';
 
 // ---------- Cordes au son qui « bourdonne » ----------
@@ -429,11 +430,9 @@ const GESTURES = { frappe: { label: 'Je frappe', color: '#f0a92e' }, vide: { lab
 function indeTala(api, spec, level) {
   const rounds = spec.rounds[level];
   let round = 0;
-  let misses = 0;
-  let run = null; // { origin, waiting:[{ at, gesture, cell }], extra, wrong }
-  let timers = [];
+  let cells = [];
+  let word = null;
 
-  const status = h('p', { class: 'adv-ask', 'aria-live': 'assertive' });
   const wheel = h('div', { class: 'inde-roue' });
   const buttons = Object.entries(GESTURES).map(([g, { label, color }], i) => {
     const b = h('button', { class: 'answer inde-geste', type: 'button', style: `--c:${color}`, 'data-geste': g },
@@ -443,10 +442,11 @@ function indeTala(api, spec, level) {
     b.addEventListener('click', (e) => { if (e.detail === 0) act(g, b); });
     return b;
   });
-  let cells = [];
-  let word = null;
+  const tala = () => TALAS[rounds[round].tala];
 
-  function draw({ parts, gestures, bols, name }) {
+  /** Les cases du rythme, posées sur la roue ; le premier temps de chaque groupe porte une main. */
+  function draw() {
+    const { parts, gestures, bols, name } = tala();
     const n = bols.length;
     const starts = partStarts(parts);
     cells = bols.map((_, i) => {
@@ -463,105 +463,74 @@ function indeTala(api, spec, level) {
     word = h('strong', {}, name);
     wheel.className = 'inde-roue';
     wheel.replaceChildren(h('div', { class: 'inde-moyeu' }, word, h('small', {}, `${n} temps`)), ...cells);
+    return cells;
   }
-  const plan = (fn, seconds) => timers.push(api.later(fn, seconds * 1000));
-  const cancel = () => { timers.splice(0).forEach(clearTimeout); run = null; stopMusic(); };
 
-  function start() {
-    cancel();
-    const r = rounds[round];
-    const tala = TALAS[r.tala];
-    const starts = partStarts(tala.parts);
-    const n = tala.bols.length;
-    const pulse = r.pulse * (1 + Math.min(misses, 3) * 0.12);
-    draw(tala);
-    buttons.forEach((b) => b.classList.remove('pret'));
-    status.textContent = fr(`Regarde les mains : ${tala.name}`);
-    const lead = 0.35;
-    const total = n * (1 + r.turns);
-    const zero = getCtx().currentTime + 0.03 + lead;
-    for (let i = 0; i <= total; i++) {
-      const at = lead + i * pulse;
-      const beat = i % n;
-      playInstrument('tabla', i === total ? STROKES.dha : strokesOf[tala.bols[beat]], { delay: at, vel: 0.62 });
-      if (i === total) playInstrument('manjira', 45, { delay: at, vel: 0.7 });
-      const part = starts.indexOf(beat);
-      if (i < n && part >= 0) { // le modèle : un tour avec les gestes
-        if (tala.gestures[part] === 'frappe') playInstrument('indeMains', 45, { delay: at, vel: 0.6 }); else airSound(at, false);
+  // Un tour de modèle, puis la roue tourne sans s'arrêter : l'enfant entre quand il veut (voir rhythmLoop.js).
+  const game = rhythmGame({
+    later: api.later, kinds: ['frappe', 'vide'], hint: spec.hint, ready: (on) => buttons.forEach((b) => b.classList.toggle('pret', on)),
+    listenText: ({ name }) => `Regarde les mains : ${name}`,
+    playText: 'À toi ! La roue tourne, entre quand tu veux.',
+    cells: draw, place() {},
+    guide(i, lap, delay) {
+      playInstrument('tabla', strokesOf[tala().bols[i]], { delay, vel: 0.62 });
+      if (i === 0 && lap.n) playInstrument('manjira', 45, { delay, vel: 0.45 });
+      if (lap.mode !== 'play') return;
+      for (const t of rounds[round].tune || []) if (Math.floor(t.at) === i) playInstrument('sitar', t.midi, { delay: delay + (t.at - i) * lap.pulse, dur: t.len * lap.pulse * 0.95, vel: 0.5, ...(t.to != null && { to: t.to }) });
+    },
+    model({ kind }, delay, vel) { if (kind === 'frappe') playInstrument('indeMains', 45, { delay, vel: Math.min(vel, 0.6) }); else airSound(delay, false); },
+    onTick(i, lap) {
+      const part = partStarts(tala().parts).indexOf(i);
+      word.textContent = i === 0 && lap.n ? 'sam !' : tala().bols[i];
+      if (part >= 0 && lap.mode === 'example') animate(cells[i], 'montre');
+      // Les mains se cachent quand c'est ton tour ; elles reviennent si tu as besoin d'aide.
+      wheel.classList.toggle('cache', !!rounds[round].hide && lap.mode === 'play' && !lap.help);
+      // Le bon bouton se balance alors juste avant le temps.
+      const soon = partStarts(tala().parts).indexOf((i + 1) % lap.steps);
+      if (lap.help && lap.mode === 'play' && soon >= 0) api.later(() => animate(buttons.find((b) => b.dataset.geste === tala().gestures[soon]), 'montre'), lap.pulse * 500);
+    },
+    advise(r, lap) {
+      if (r.swapped.length) {
+        return lap.taps[r.swapped[0]].kind === 'frappe' ? 'Sur la main ouverte, on ne frappe pas : c’est le geste vide. Écoute, le gros tambour s’y repose.'
+          : 'Ici, on frappe ! Le geste vide ne vient qu’une fois par tour.';
       }
-      // Après deux erreurs, le bon bouton se balance juste avant le temps.
-      if (misses > 1 && part >= 0 && i >= n && i < total) plan(() => animate(buttons.find((b) => b.dataset.geste === tala.gestures[part]), 'montre'), at - pulse / 2);
-      plan(() => {
-        cells.forEach((c, k) => c.classList.toggle('now', k === beat));
-        if (part >= 0 && i < n) animate(cells[beat], 'montre');
-        word.textContent = i === total ? 'sam !' : tala.bols[beat];
-        if (i === n) {
-          status.textContent = fr(r.turns > 1 ? `À toi ! ${r.turns} tours` : 'À toi !');
-          buttons.forEach((b) => b.classList.add('pret'));
-        }
-      }, at + 0.03);
-    }
-    if (r.tune) for (const t of r.tune) for (let k = 0; k < r.turns; k++) playInstrument('sitar', t.midi, { delay: lead + ((1 + k) * n + t.at) * pulse, dur: t.len * pulse * 0.95, vel: 0.5, ...(t.to != null && { to: t.to }) });
-    plan(() => { status.textContent = 'Prépare-toi…'; }, lead + (n - tala.parts.at(-1)) * pulse);
-    // Les mains se cachent juste avant ton tour ; après deux erreurs, elles restent.
-    if (r.hide && misses < 2) plan(() => wheel.classList.add('cache'), lead + (n - 0.5) * pulse);
-    run = {
-      origin: zero,
-      reach: Math.min(0.55, 0.45 * Math.min(...tala.parts) * pulse),
-      waiting: Array.from({ length: r.turns }, (_, k) => starts.map((s, i) => ({ at: ((1 + k) * n + s) * pulse, gesture: tala.gestures[i], cell: cells[s] }))).flat(),
-      first: (n - 0.7) * pulse,
-      last: (total - 0.6) * pulse, // frapper aussi le tout dernier « dha », c'est permis
-      extra: 0, wrong: [], done: 0,
-    };
-    plan(judge, lead + total * pulse + 0.6);
-  }
+      return r.extra.length > 2 ? 'Tu fais trop de gestes ! Un seul au début de chaque groupe, là où il y a une main.' : null;
+    },
+    onTrouble: api.bad,
+    onWin(errors) {
+      round++;
+      cells.forEach((c) => c.classList.remove('now'));
+      wheel.classList.remove('cache');
+      word.textContent = 'sam !';
+      api.progress(round, rounds.length);
+      api.good(undefined, errors);
+      api.later(() => (round >= rounds.length ? api.done() : next()), 1600);
+    },
+  });
+  const next = () => {
+    const { pulse, turns } = rounds[round];
+    const { name, parts, gestures, bols } = tala();
+    const starts = partStarts(parts);
+    game.start({
+      name, pulse, need: turns, examples: 1, tolerance: Math.min(0.3, 0.4 * Math.min(...parts) * pulse),
+      steps: bols.map((_, i) => (starts.includes(i) ? { kind: gestures[starts.indexOf(i)] } : null)),
+    });
+  };
 
   function act(g, b) {
     animate(b, 'tapHit');
     if (g === 'frappe') playInstrument('indeMains', 45, { quiet: true, kind: 'sfx', vel: 0.8 }); else airSound();
-    if (!run) return;
-    const t = getCtx().currentTime - run.origin;
-    if (t < run.first || t > run.last) return; // pendant le modèle, on peut s'échauffer
-    // Un peu de retard (son, doigt) est normal : la fenêtre penche vers l'après.
-    const hit = run.waiting.filter((w) => !w.seen && t - w.at > -run.reach && t - w.at < run.reach + 0.12).sort((x, y) => Math.abs(t - x.at) - Math.abs(t - y.at))[0];
-    if (!hit) { run.extra++; return; }
-    hit.seen = true;
-    if (hit.gesture === g) { run.done++; animate(hit.cell, 'juste'); } else { run.wrong.push(hit.gesture); animate(hit.cell, 'faux'); }
-  }
-
-  function judge() {
-    const { waiting, wrong, extra, done } = run;
-    run = null;
-    buttons.forEach((b) => b.classList.remove('pret'));
-    cells.forEach((c) => c.classList.remove('now'));
-    wheel.classList.remove('cache');
-    const missed = waiting.length - done;
-    if (missed <= (waiting.length >= 8 ? 1 : 0) && extra <= Math.ceil(waiting.length / 3)) {
-      round++;
-      misses = 0;
-      status.textContent = '✨';
-      api.progress(round, rounds.length);
-      api.good();
-      api.later(() => (round >= rounds.length ? api.done() : start()), 1600);
-      return;
-    }
-    misses++;
-    status.textContent = fr('On refait un tour ?');
-    const silent = waiting.every((w) => !w.seen);
-    api.bad(silent ? 'Un geste au début de chaque groupe, quand la lumière arrive sur une main. À toi de choisir le bon !'
-      : extra > Math.ceil(waiting.length / 3) ? 'Tu fais trop de gestes ! Un seul au début de chaque groupe, là où il y a une main.'
-        : wrong.includes('vide') ? 'Sur la main ouverte, on ne frappe pas : c’est le geste vide. Écoute, le gros tambour s’y repose.'
-          : wrong.length ? 'Ici, on frappe ! Le geste vide ne vient qu’une fois par tour.' : spec.hint);
-    api.later(start, 2600);
+    const got = game.hit(g);
+    if (got?.good) animate(cells[got.step], 'juste');
+    else if (got && cells[got.step].dataset.geste) animate(cells[got.step], 'faux');
   }
 
   api.panel.replaceChildren(
-    h('div', { class: 'ex-stage card inde-tala' }, status, wheel, h('div', { class: 'inde-gestes' }, buttons)));
-  api.onCleanup(cancel);
+    h('div', { class: 'ex-stage card inde-tala' }, game.status, game.lights, wheel, h('div', { class: 'rythme' }, game.line.el), game.word, h('div', { class: 'inde-gestes' }, buttons)),
+    h('div', { class: 'ex-tools' }, game.button));
+  api.onCleanup(game.stop);
   api.progress(0, rounds.length);
-  draw(TALAS[rounds[0].tala]);
-  status.textContent = fr('Bats le cycle avec tes mains !');
-  api.later(start, 900);
+  next();
 }
 
 // ---------- Défi « indeTihai » : où commencer pour retomber pile sur le 1 ? ----------
@@ -883,7 +852,7 @@ registerKit({
   accessory: { id: 'indeGuirlande', name: 'Guirlande de fête', onBody: true, svg: GUIRLANDE },
   memory: {
     sounds: [{ id: 'bansuri', name: 'Bansuri', unlock: ['inde', 'jardin'] }, { id: 'sitar', name: 'Sitar', unlock: ['inde', 'mur'] }],
-    levels: [{ id: 'indeYaman', name: 'La gamme de Yaman', desc: '7 notes, avec Fa♯, pour le début de la nuit', midis: [60, 62, 64, 66, 67, 69, 71], lights: 'first', color: '#7a6ad8', unlock: ['inde', 'jardin'] }],
+    levels: [{ id: 'indeYaman', name: 'La gamme de Yaman', desc: '7 notes, avec Fa♯, pour le début de la nuit', midis: [60, 62, 64, 66, 67, 69, 71], sound: 'sitar', style: 'vif', lights: 'first', color: '#7a6ad8', unlock: ['inde', 'jardin'] }],
   },
   challenges: { indeTala, indeTihai },
   css,

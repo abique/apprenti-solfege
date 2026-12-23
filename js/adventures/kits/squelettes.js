@@ -441,7 +441,7 @@ registerKit({
       { id: 'os', name: 'Xylophone d’os', unlock: ['squelettes', 'crypte'] },
       { id: 'spectre', name: 'Voix de fantôme', unlock: ['squelettes', 'porte'] },
     ],
-    levels: [{ id: 'balMinuit', name: 'La gamme de minuit', desc: '8 notes de La mineur, avec Sol♯', midis: [57, 59, 60, 62, 64, 65, 68, 69], lights: 'first', color: '#c9617a', unlock: ['squelettes', 'orgue'] }],
+    levels: [{ id: 'balMinuit', name: 'La gamme de minuit', desc: '8 notes de La mineur, avec Sol♯', midis: [57, 59, 60, 62, 64, 65, 68, 69], sound: 'os', style: 'vif', lights: 'first', color: '#c9617a', unlock: ['squelettes', 'orgue'] }],
   },
   challenges: { balApaiser },
   css: `

@@ -902,7 +902,7 @@ input[type="range"] { accent-color: var(--lav); width: min(320px, 100%); height:
 .adv-phase { border: 2px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 13px; min-height: 36px; font-weight: 800; font-size: 0.9rem; }
 .adv-phase:disabled { opacity: 1; color: #9a92b3; background: transparent; cursor: default; }
 .adv-phase.on, .adv-phase.on:disabled { background: color-mix(in srgb, var(--c) 82%, #2a1f4d); border-color: transparent; color: #fff; }
-.adv-main .dots { order: 0; }
+.adv-main .dots, .ex.rythme-partie .dots { order: 0; }
 @media (max-width: 760px) { .adv-phases { order: 5; width: 100%; } }
 .adv-main { display: flex; flex-direction: column; gap: 14px; }
 
@@ -994,16 +994,58 @@ input[type="range"] { accent-color: var(--lav); width: min(320px, 100%); height:
 .echo-trail { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; min-height: 22px; }
 .echo-trail span { width: 20px; height: 20px; border-radius: 50%; border: 3px solid #ddd4ee; background: #fff; }
 .echo-trail span.on { background: var(--c); border-color: var(--c); }
+.echo-trail { align-items: center; --tap: var(--sun); }
+.echo-trail .silence { width: 12px; height: 22px; margin: 0 -1px; color: #b3a7d0; }
+.echo-trail .silence svg { width: 100%; height: 100%; display: block; }
+.echo-trail .barre { width: 0; height: 26px; border-left: 3px solid #d5cbe8; border-radius: 2px; }
+.echo-trail.longue { gap: 6px; }
+.echo-trail.longue span { width: 15px; height: 15px; border-width: 2px; }
+.rythme.cachee { visibility: hidden; }
 
-/* Rythme : une mesure rangée en petits groupes */
-.beats { display: flex; gap: clamp(14px, 4vw, 34px); }
-.beats > div { display: flex; gap: clamp(6px, 1.6vw, 12px); align-items: center; padding: 8px 12px; border-radius: 999px; background: #f6f1fb; }
-.beats.long { gap: clamp(5px, 2vw, 18px); }
-.beats.long > div { padding: 7px clamp(5px, 1.4vw, 12px); }
-.beat { width: clamp(24px, 6.4vw, 40px); aspect-ratio: 1; border-radius: 50%; border: 3px solid #d5cbe8; background: #fff; }
-.beat.on { background: color-mix(in srgb, var(--c) 60%, white); border-color: var(--c); }
+.memory-rhythms { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
+
+/* Mémoire : comment la phrase grandit */
+.memory-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.memory-step { display: grid; gap: 4px; justify-items: center; text-align: center; padding: 14px 10px; border-radius: 20px; border: 3px solid var(--line); background: #fff; }
+.memory-step strong { font-size: 1.1rem; }
+.memory-step small { color: var(--ink-soft); font-weight: 700; font-size: 0.88rem; }
+.memory-step.on { border-color: #3fcf9c; background: #eefbf5; box-shadow: 0 4px 0 #bfe9d6; }
+.memory-dots, .memory-dots span { display: flex; gap: 5px; align-items: center; }
+.memory-dots { gap: 5px; min-height: 26px; }
+.memory-dots i { width: 13px; height: 13px; border-radius: 50%; background: #3fcf9c; }
+.memory-dots .neuf { padding: 4px 6px; border-radius: 999px; background: #fff1cc; }
+.memory-dots .neuf i { background: var(--sun); }
+
+/* Rythme : une case par pas, et dessous la ligne de retour, alignée sur les mêmes colonnes */
+.rythme { width: min(100%, 540px); display: flex; flex-direction: column; gap: 8px; }
+.rythme.long { width: min(100%, 700px); }
+.rythme-cases { display: grid; grid-template-columns: repeat(var(--n, 8), minmax(0, 1fr)); padding: 10px 0; border-radius: 22px; background: #f6f1fb; }
+.beat { position: relative; width: min(40px, 76%); margin: 0 auto; aspect-ratio: 1; border-radius: 50%; border: 3px solid #d5cbe8; background: #fff; display: grid; place-items: center; }
+.beat.debut:not(:first-child)::before { content: ''; position: absolute; left: -24%; top: 8%; bottom: 8%; border-left: 3px dotted #cfc3e6; }
+.beat b { color: #b3a7d0; font-size: 0.9em; }
+.beat.on { background: color-mix(in srgb, var(--c) 45%, white); border-color: var(--c); }
 .beat.on.strong { background: var(--c); }
 .beat.now { outline: 4px solid var(--ink); outline-offset: 2px; }
+.coups { position: relative; height: calc(var(--lanes, 1) * 26px + 14px); border-radius: 14px; background: #fff; border: 2px solid #e6def3; overflow: hidden; }
+.coups-buts, .coups-tour { position: absolute; inset: 7px 0; }
+.coups-buts i { position: absolute; width: 20px; height: 20px; border-radius: 50%; border: 3px dashed #cfc3e6; transform: translate(-50%, -50%); }
+.coups-buts i.manque { border: 3px solid var(--peach); background: color-mix(in srgb, var(--peach) 22%, white); }
+.coups-buts i.fait { border-style: solid; border-color: #bfe9d6; }
+.coups-tete { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--ink); opacity: 0; }
+.coups-tour { transition: opacity 0.7s; }
+.coups-tour.vieux { opacity: 0.28; }
+/* La forme aide autant que la couleur : grand trait (juste), trait fin (presque), petit rond vide (en trop). */
+.coups-tour b { position: absolute; transform: translate(-50%, -50%); width: 9px; height: 25px; border-radius: 5px; background: #1fae78; }
+.coups-tour b.presque { width: 7px; height: 19px; background: #f2a516; }
+.coups-tour b.trop { width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 3px solid #a79bbd; }
+.coups-tour b.autre { width: 12px; height: 12px; border-radius: 3px; background: #9d87ff; transform: translate(-50%, -50%) rotate(45deg); }
+.coups.cache .coups-buts, .coups.cache .coups-tour { visibility: hidden; }
+.coups.cache::after { content: '🤫'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.2rem; }
+.coups-mot { margin: 0; min-height: 1.5em; font-weight: 800; color: var(--ink-soft); text-align: center; }
+.coups-mot.bien { color: #14895c; }
+.coups-tours { min-height: 28px; display: flex; gap: 6px; font-size: 1.35rem; line-height: 1; color: #ddd4ee; }
+.coups-tours span.on { color: var(--sun); }
+.coups-tours:empty { display: none; }
 .tap-pad {
   width: 168px; height: 168px; border-radius: 50%; border: 6px solid #fff; background: color-mix(in srgb, var(--c) 24%, white);
   font-size: 4rem; line-height: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
@@ -1014,6 +1056,25 @@ input[type="range"] { accent-color: var(--lav); width: min(320px, 100%); height:
 .tap-pad.ready { background: var(--c); color: #fff; }
 .tap-pad.hit { animation: tapHit 0.16s; }
 @keyframes tapHit { 40% { transform: translateY(6px) scale(0.95); } }
+
+/* Choix d'un jeu de rythme */
+.rythme-jeux { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 14px; }
+.rythme-titre { margin: 10px 0 -6px; font-size: 1.3rem; }
+.rythme-jeu { --c: var(--lav); display: grid; grid-template-columns: 60px 1fr; gap: 10px 14px; align-items: center; padding: 14px 16px; border-color: color-mix(in srgb, var(--c) 30%, white); }
+.rythme-jeu h3 { margin: 0; font-size: 1.15rem; }
+.rythme-jeu p { margin: 2px 0 0; color: var(--ink-soft); font-weight: 700; font-size: 0.92rem; }
+.rythme-jeu.locked { border-style: dashed; box-shadow: none; }
+.rythme-jeu.locked .cat-icon { background: #e6def3; box-shadow: none; font-size: 1.6rem; }
+.rythme-jeu.locked .cat-icon::before { content: attr(data-lock); }
+.rythme-niveaux { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.rythme-niveaux .btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-color: color-mix(in srgb, var(--c) 45%, white); }
+.etoiles { display: inline-flex; font-size: 1.15rem; line-height: 1; }
+.etoiles .star { color: #ddd4ee; }
+.etoiles .star.on { color: var(--sun); }
+.rythme-legende span { white-space: nowrap; margin-right: 12px; }
+.rythme-legende b { display: inline-block; vertical-align: middle; width: 8px; height: 20px; border-radius: 4px; background: #1fae78; }
+.rythme-legende b.presque { width: 7px; height: 16px; background: #f2a516; }
+.rythme-legende b.trop { width: 11px; height: 11px; border-radius: 50%; background: #fff; border: 3px solid #a79bbd; }
 
 /* Signes à déchiffrer */
 .sign svg { width: 100%; height: 100%; display: block; }

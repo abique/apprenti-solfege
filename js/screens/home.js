@@ -7,7 +7,8 @@ import { CATEGORIES } from '../exercises/index.js';
 import { CHRONO_CATEGORIES } from './chrono.js';
 import { ICONS } from '../exercises/common.js';
 import { ADVENTURES, adventureState, currentStep } from '../adventures/index.js';
-import { bestMemory } from '../memory.js';
+import { bestMemory, lengthText } from '../memory.js';
+import { DRUM_ICON, rhythmTotal } from '../rhythm.js';
 import { h, pick, animate, medalSVG, progressBar, iconButton } from '../ui.js';
 import { playNote } from '../audio.js';
 
@@ -94,8 +95,15 @@ export function renderHome({ app, navigate, onCleanup }) {
   const memory = h('button', { class: 'cat-card', type: 'button', style: '--c:#2fb98a', onclick: () => navigate('#/memory') },
     recall ? null : h('span', { class: 'badge' }, 'Nouveau ✨'),
     h('div', { class: 'cat-icon', html: ICONS.memory }),
-    h('div', {}, h('div', { class: 'cat-title' }, 'Mémoire musicale'), h('div', { class: 'cat-sub' }, 'Rejouer une mélodie qui s’allonge à chaque fois')),
-    h('div', { class: 'cat-foot' }, h('div', { class: 'cat-level' }, recall ? `🏆 ${recall.best} notes · ${recall.level.name}` : 'Jusqu’où iras-tu ?')));
+    h('div', {}, h('div', { class: 'cat-title' }, 'Mémoire musicale'), h('div', { class: 'cat-sub' }, 'Rejouer une mélodie ou un rythme qui s’allonge à chaque fois')),
+    h('div', { class: 'cat-foot' }, h('div', { class: 'cat-level' }, recall ? `🏆 ${lengthText(recall.level, recall.step, recall.best)} · ${recall.level.name}` : 'Jusqu’où iras-tu ?')));
+
+  const stars = rhythmTotal(p);
+  const rhythm = h('button', { class: 'cat-card', type: 'button', style: '--c:#ff7f6b', onclick: () => navigate('#/rhythm') },
+    stars.won ? null : h('span', { class: 'badge' }, 'Nouveau ✨'),
+    h('div', { class: 'cat-icon', html: DRUM_ICON }),
+    h('div', {}, h('div', { class: 'cat-title' }, 'Jeux de rythme'), h('div', { class: 'cat-sub' }, 'Taper avec la musique, qui tourne en boucle')),
+    h('div', { class: 'cat-foot' }, h('div', { class: 'cat-level' }, stars.won ? `⭐ ${stars.won} étoiles sur ${stars.total}` : 'Tape, tape, tape ! 🥁')));
 
   const piano = h('button', { class: 'cat-card', type: 'button', style: '--c:#ff9a62', onclick: () => navigate('#/piano') },
     h('div', { class: 'cat-icon', html: ICONS.piano }),
@@ -109,7 +117,7 @@ export function renderHome({ app, navigate, onCleanup }) {
 
   app.append(topbar,
     h('div', { class: 'home-hero' }, companion, h('div', { class: 'home-hero-side' }, bubble, evolution)),
-    h('div', { class: 'cat-grid' }, adventure, cards, memory, chrono, piano, concert));
+    h('div', { class: 'cat-grid' }, adventure, cards, rhythm, memory, chrono, piano, concert));
 
   // Palier passé (à l'instant, ou avant que l'évolution existe) : place à la cérémonie !
   if (evolutionPending(p)) {

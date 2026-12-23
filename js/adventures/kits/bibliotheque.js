@@ -568,7 +568,7 @@ registerKit({
       { id: 'verre', name: 'Verres chantants', unlock: ['bibliotheque', 'science'] },
       { id: 'celesta', name: 'Célesta', unlock: ['bibliotheque', 'art'] },
     ],
-    levels: [{ id: 'biblioTons', name: 'La gamme par tons', desc: '6 notes, toutes à la même distance', midis: [60, 62, 64, 66, 68, 70], lights: 'first', color: '#e0709a', unlock: ['bibliotheque', 'art'] }],
+    levels: [{ id: 'biblioTons', name: 'La gamme par tons', desc: '6 notes, toutes à la même distance', midis: [60, 62, 64, 66, 68, 70], sound: 'celesta', style: 'simple', lights: 'first', color: '#e0709a', unlock: ['bibliotheque', 'art'] }],
   },
   challenges: { biblioRimes: rimes, biblioOrbites: orbites },
   css,
