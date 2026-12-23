@@ -453,11 +453,11 @@ function sentierTour(api, spec, level) {
     later: api.later, hint: spec.hint, ready: (on) => pad.classList.toggle('ready', on),
     listenText: ({ name }, lap) => (lap.left ? `Écoute ${spec.who.name} : « ${name} »` : 'Ta place est dans ses silences…'),
     playText: 'À toi, tape dans ses silences !',
-    cells: ({ steps }) => steps.map((s) => h('span', { class: `pas${s ? ' plein' : ''}` })),
+    cells: ({ steps }) => steps.map((s) => h('span', { class: `tour-pas${s ? ' plein' : ''}` })),
     place(cells, { elle }) {
       low.cells = cells;
       low.box.replaceChildren(...cells);
-      top.cells.forEach((c, i) => { c.className = `pas${elle[i] === 'X' ? ' plein' : ''}`; });
+      top.cells.forEach((c, i) => { c.className = `tour-pas${elle[i] === 'X' ? ' plein' : ''}`; });
     },
     guide(i, lap, delay) {
       if (rounds[round].elle[i] !== 'X') return;
