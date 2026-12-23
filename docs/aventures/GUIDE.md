@@ -35,7 +35,10 @@ Lire d'abord `js/adventures/egypte.js` (le modèle le plus complet), `gaule.js`,
 - Tout est synthétisé avec Web Audio, sans fichier ni réseau : `voice`, `osc`, `gain`, `filter`, `noise`, `plucked`, `glide` viennent de `js/instruments.js`. Chercher le timbre : attaque, souffle, harmoniques, résonance de la caisse.
 - Un instrument mélodique joue juste (moins de 8 centièmes de demi-ton d'écart) et aussi fort que le piano ou la harpe. Le vérifier : `node dev/aventure.mjs sons <id>`.
 - Percussions : une note sous 50 = coup accentué, au-dessus = coup léger (voir `hits`).
-- Six ambiances douces (`places`), une par étape, avec leurs petits bruits (`events`). Le fond ne doit jamais gêner l'écoute.
+- Six lieux (`places`), un par étape : un souffle filtré et un ou deux petits bruits (`events`). Le moteur les rend lointains, irréguliers et rares. Pas de tic-tac, pas de sifflet aigu, pas de bruit qui joue des notes : il jurerait avec la musique.
+- Une musique d'ambiance (`music`, réglages expliqués en haut de `js/ambientMusic.js`) : la gamme, les instruments et une huitaine de petites phrases écrites à la main, puis ce qui change à chaque étape (`steps`). Le moteur les assemble en chapitres toujours différents, séparés par des silences.
+- L'ambiance joue sur la carte, pendant la rencontre et au souvenir. Pendant la découverte, il ne reste que les bruits ; pendant un extrait et pendant le défi, rien du tout.
+- L'ambiance reste discrète : environ −40 dB en moyenne, vingt de moins qu'un extrait. `node dev/aventure.mjs ambiances <id> 30 <dossier>` la mesure, et enregistre un spectrogramme et un `.wav` par étape. Régler `level` si l'aventure est plus forte que les autres.
 - Offrir un ou deux sons, et une gamme si elle est nouvelle, à la Mémoire musicale (`memory`, avec `unlock: ['<id>', '<étape>']`). Une gamme : `{ id, name, desc, midis, flats?, lights: 'first', color, unlock }`, 5 à 8 notes.
 
 ## Les dessins

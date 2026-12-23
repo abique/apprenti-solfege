@@ -17,7 +17,7 @@ const CORE = [
   'js/adaptive.js',
   'js/avatars.js',
   'js/instruments.js',
-  'js/ambience.js',
+  'js/ambience.js', 'js/ambientMusic.js',
   'js/memory.js',
   'js/companion.js',
   'js/staff.js',

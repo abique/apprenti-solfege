@@ -2,6 +2,8 @@
 //   node dev/aventure.mjs photos <id> [dossier]          planches d'images : carte, décors, personnages, chaque étape
 //   node dev/aventure.mjs jouer  <id> [étape] [niveau]   un robot joue les défis (avec des erreurs) et note les problèmes
 //   node dev/aventure.mjs sons   <id> [instrument…]      justesse et volume de chaque instrument du kit, à côté du piano
+//   node dev/aventure.mjs ambiances <id> [secondes] [dossier]   écoute l'ambiance de chaque étape : volume, aigus, sifflements ;
+//                                                        avec un dossier : un spectrogramme et un fichier .wav par étape
 //   node dev/aventure.mjs page   <route> <fichier.png> [LxH] [script.js]   une page, après un script facultatif
 // Chrome est lancé à part, avec un profil vide et temporaire, et l'appli est servie depuis ce dossier.
 // Le robot sait jouer les défis de challenges.js ; un défi inédit a le sien dans dev/robots/<type>.js (voir plus bas).
@@ -123,8 +125,9 @@ const HELPERS = `
     },
     async phase(adv, step, i) {
       await T.go('#/adventure/' + adv); await T.go('#/adventure/' + adv + '/' + step);
+      await T.until(() => document.querySelector('.adv-step'));
       if (i > 0) { while (T.btn('Continuer')) { T.btn('Continuer').click(); await T.sleep(20); } T.btn('Découvrir')?.click(); await T.sleep(120); }
-      if (i > 1) { T.btn('Relever').click(); await T.sleep(200); }
+      if (i > 1) { (await T.until(() => T.btn('Relever'))).click(); await T.sleep(200); }
     },
   };
   // Tout ce qui est joué passe ici : le robot « entend » les phrases (quiet : les notes des pads et les petits bruits).
@@ -354,6 +357,55 @@ const commands = {
     if (t.problems.length) console.log('⚠️', [...new Set(t.problems)].join('\n'));
   },
 
+  async ambiances(id, seconds = '30', out = '') {
+    const adv = await find(id);
+    if (out) mkdirSync(out, { recursive: true });
+    const rows = await Promise.all(adv.steps.map(async (step) => {
+      const t = await ready();
+      const r = await t.run(`
+        const R = { chunks: [], on: false };
+        const connect = AudioNode.prototype.connect;
+        AudioNode.prototype.connect = function (d, ...a) {
+          const r = connect.call(this, d, ...a);
+          if (d === this.context.destination && !R.tap) { const c = R.c = this.context; R.tap = c.createScriptProcessor(4096, 1, 1); R.tap.onaudioprocess = (e) => { if (R.on) R.chunks.push(new Float32Array(e.inputBuffer.getChannelData(0))); }; connect.call(this, R.tap); const g = c.createGain(); g.gain.value = 0; connect.call(R.tap, g); connect.call(g, c.destination); }
+          return r;
+        };
+        T.player({ done: { ${id}: ${JSON.stringify(adv.steps.slice(0, adv.steps.indexOf(step)).map((s) => s.id))} } });
+        await T.phase('${id}', '${step.id}', 0);
+        R.on = true; await T.sleep(${Number(seconds) * 1000}); R.on = false;
+        const sr = R.c.sampleRate, x = new Float32Array(R.chunks.reduce((s, c) => s + c.length, 0)); { let o = 0; for (const c of R.chunks) { x.set(c, o); o += c.length; } }
+        // Transformée de Fourier par tranches de 2048 échantillons.
+        const N = 2048, hop = 1024, win = Float32Array.from({ length: N }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N));
+        const fft = (re, im) => { for (let i = 1, j = 0; i < N; i++) { let b = N >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; } } for (let l = 2; l <= N; l <<= 1) { const a = -2 * Math.PI / l; for (let i = 0; i < N; i += l) for (let k = 0; k < l / 2; k++) { const c = Math.cos(a * k), s = Math.sin(a * k), p = i + k, q = p + l / 2; const r = re[q] * c - im[q] * s, m = re[q] * s + im[q] * c; re[q] = re[p] - r; im[q] = im[p] - m; re[p] += r; im[p] += m; } } };
+        const frames = [];
+        for (let i = 0; i + N <= x.length; i += hop) { const re = new Float32Array(N), im = new Float32Array(N); for (let k = 0; k < N; k++) re[k] = x[i + k] * win[k]; fft(re, im); frames.push(Float32Array.from({ length: N / 2 }, (_, k) => (re[k] ** 2 + im[k] ** 2) / (N * N * 0.094))); }
+        const db = (p) => Math.round(100 * Math.log10(p + 1e-12)) / 10;
+        const bin = (hz) => Math.round((hz * N) / sr), band = (f, a, b) => { let s = 0; for (let k = bin(a); k < Math.min(N / 2, bin(b)); k++) s += f[k]; return s * 0.5; };
+        const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+        const high = frames.map((f) => band(f, 1800, 12000));
+        const med = [...high].sort((a, b) => a - b)[high.length >> 1];
+        // Un sifflement : les aigus dépassent nettement le fond, après au moins 0,3 s de calme.
+        let calls = 0, quiet = 99; for (const v of high) { if (v > Math.max(med * 8, 1e-8)) { if (quiet > 13) calls++; quiet = 0; } else quiet++; }
+        const total = mean(frames.map((f) => band(f, 40, 12000)));
+        const per = frames.map((f) => band(f, 40, 12000)).sort((a, b) => a - b);
+        let png = '', wav = '';
+        if (${Boolean(out)}) {
+          const W = 1100, H = 300, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); const im = g.createImageData(W, H);
+          for (let px = 0; px < W; px++) { const f = frames[Math.floor((px / W) * frames.length)]; for (let y = 0; y < H; y++) { const hz = 60 * (8000 / 60) ** (1 - y / H), hz2 = 60 * (8000 / 60) ** (1 - (y - 1) / H); let p = 0; for (let k = bin(hz); k <= Math.max(bin(hz), bin(hz2) - 1); k++) p = Math.max(p, f[k]); const v = Math.max(0, Math.min(1, (db(p) + 100) / 55)); const o = 4 * (y * W + px); im.data[o] = 255 * Math.min(1, v * 1.6); im.data[o + 1] = 255 * v ** 2; im.data[o + 2] = 90 + 120 * v * (1 - v) * 2; im.data[o + 3] = 255; } }
+          g.putImageData(im, 0, 0); g.fillStyle = '#fff'; g.font = '14px sans-serif'; g.fillText('${id} / ${step.id} : ${seconds} s, de 60 à 8000 Hz', 10, 18); for (const hz of [250, 1000, 4000]) { const y = H * (1 - Math.log(hz / 60) / Math.log(8000 / 60)); g.fillText(hz + ' Hz', 4, y); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(0, y, W, 1); g.fillStyle = '#fff'; }
+          png = c.toDataURL('image/png').split(',')[1];
+          const d = new DataView(new ArrayBuffer(44 + x.length * 2)); const str = (o, s) => [...s].forEach((ch, i) => d.setUint8(o + i, ch.charCodeAt(0))); str(0, 'RIFF'); d.setUint32(4, 36 + x.length * 2, true); str(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, sr, true); d.setUint32(28, sr * 2, true); d.setUint16(32, 2, true); d.setUint16(34, 16, true); str(36, 'data'); d.setUint32(40, x.length * 2, true); x.forEach((v, i) => d.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 32767, true));
+          const u = new Uint8Array(d.buffer); for (let i = 0; i < u.length; i += 32768) wav += String.fromCharCode(...u.subarray(i, i + 32768)); wav = btoa(wav);
+        }
+        return { volume: db(total), fort: db(per[Math.floor(per.length * 0.98)]), fond: db(per[Math.floor(per.length * 0.1)]), aigus: db(mean(high)), sifflements: +(calls / (${seconds} / 60)).toFixed(0), png, wav };`);
+      if (out) { writeFileSync(join(out, `${step.id}.png`), Buffer.from(r.png, 'base64')); writeFileSync(join(out, `${step.id}.wav`), Buffer.from(r.wav, 'base64')); }
+      const problems = [...new Set(t.problems)];
+      await t.close();
+      return { étape: step.id, 'volume moyen (dB)': r.volume, 'moments forts (dB)': r.fort, 'moments calmes (dB)': r.fond, 'aigus > 1800 Hz (dB)': r.aigus, 'sifflements / min': r.sifflements, problèmes: problems.join(' ; ') || '-' };
+    }));
+    console.table(rows);
+  },
+
   async page(route, file, size = '1100x860', script) {
     const [w, h] = size.split('x').map(Number);
     const t = await ready({ width: w, height: h, mobile: w < 500 });
@@ -365,7 +417,7 @@ const commands = {
 };
 
 try {
-  if (!commands[command]) throw new Error('Usage : node dev/aventure.mjs photos|jouer|sons <aventure> … (voir le début du fichier)');
+  if (!commands[command]) throw new Error('Usage : node dev/aventure.mjs photos|jouer|sons|ambiances <aventure> … (voir le début du fichier)');
   await commands[command](...args);
 } catch (e) {
   console.error(e.message);

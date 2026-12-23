@@ -294,6 +294,21 @@ export default {
   icon: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M13 32C3 23 6 12 11 5M35 32C45 23 42 12 37 5" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><path d="M7 11H41" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M17.5 12V30M21.8 12V30M26.2 12V30M30.5 12V30" stroke="currentColor" stroke-width="2"/><ellipse cx="24" cy="35" rx="16" ry="10" fill="currentColor"/></svg>',
   intro: 'Ce soir, tout en haut du mont Olympe, les neuf Muses préparent un grand concert. Mais la lyre d’Orphée a perdu sa voix : sur ses sept cordes, deux seulement chantent encore ! {ami} et toi, vous partez chercher les cinq autres.',
   outro: 'Les nuages sont partis, la mer est turquoise, et la lyre chante de ses sept cordes. Tu peux rejouer chaque étape, et écrire un nouveau chant pour les Muses quand tu veux.',
+  // La lyre, la cithare et le vieux mode dorien des Grecs, qui descend vers Mi.
+  music: {
+    mode: 'greceDorien', tonic: 64, pulse: 0.42, leads: [['cithare', 0.45], ['greceTortue', 0.45], ['aulos', 0.18]],
+    pad: { kind: 'cordes', chords: [[1, 5], [1, 5], [4, 8], [1, 5]], vel: 0.7 },
+    ostinato: [{ instrument: 'greceTortue', vel: 0.22, octave: -12, cell: '1 5 8 5 9 5 8 5' }],
+    cells: ['5:3 4 3:2 2:2 | 1:5', '1 3 4 5:3 6 5 | 4:5', '8 7 6 5:3 | 4 3 2 1:5', '4:2 5 4 3:4', '5 6 5 8:3 7:2 | 5:5', '3 2 1 3:3 2 | 1:5', '4 3 4 5 4:4', '8:3 9 8:2 6:2 | 5:5'],
+    steps: {
+      tortue: { leads: [['greceTortue', 0.48], ['cithare', 0.42]], kinds: ['seul', 'calme', 'duo', 'berce'] },
+      pegase: { leads: [['aulos', 0.2], ['cithare', 0.45]], kinds: ['berce', 'duo', 'seul'] },
+      echo: { pulse: 0.5, rest: [8, 15], kinds: ['echo', 'echo', 'canon', 'calme'], pad: { kind: 'souffle', chords: [[1, 5], [4, 8]], vel: 0.8 } },
+      sirenes: { pulse: 0.48, leads: [['sirene', 0.14], ['cithare', 0.42]], kinds: ['berce', 'calme', 'seul'], pad: { kind: 'voix', chords: [[1, 5], [3, 7], [4, 8], [1, 5]], vel: 0.8 }, ostinato: [{ instrument: 'cithare', vel: 0.18, octave: -12, cell: '1 5 8 10 12 10 8 5' }] },
+      labyrinthe: { pulse: 0.5, leads: [['cithare', 0.45, -12], ['aulos', 0.18]], kinds: ['marche', 'calme', 'canon'], pad: { kind: 'voix', chords: [[1, 5], [2, 6]], vel: 0.7 } },
+      olympe: { kinds: ['berce', 'duo', 'canon', 'berce'] },
+    },
+  },
   bag: 'Dans ton sac de voyage',
   replayLabel: '🎶 Écouter mon chant',
   reward: { accessory: 'greceLaurier', name: 'Couronne de laurier', text: 'À Delphes, les meilleurs musiciens gagnaient une couronne de laurier, l’arbre du dieu Apollon. {ami} peut la porter aussi !' },

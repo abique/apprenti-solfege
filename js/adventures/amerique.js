@@ -181,6 +181,19 @@ export default {
   icon: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 38L33 10" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><path d="M12 26L18 20" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><g fill="#c4583c"><circle cx="16" cy="27" r="1.900"/><circle cx="21" cy="22" r="1.900"/><circle cx="26" cy="17" r="1.900"/></g><path d="M29 28H37Q43.500 28 43 22.500Q41.500 18 37.500 20.500M22 35.500H38Q44.500 36 43 41Q40.500 44.500 37 42" fill="none" stroke="currentColor" stroke-width="3.400" stroke-linecap="round"/></svg>',
   intro: 'C’est l’automne en Amérique du Nord, et le vent a fait une bêtise : il a emporté toutes les voix du sentier dans son écharpe ! {ami} et toi, vous partez les retrouver, d’un océan à l’autre. En chemin, vous découvrirez des musiques de plusieurs peuples qui vivent ici depuis des milliers d’années.',
   outro: 'Le matin chante d’un océan à l’autre, et le vent a enfin sa chanson. Tu peux rejouer chaque étape, et lui inventer un nouvel air quand tu veux.',
+  // Une flûte en cèdre, seule, qui laisse au vent le temps de répondre.
+  music: {
+    mode: 'sentierPenta', tonic: 64, pulse: 0.55, rest: [9, 18], leads: [['cedre', 0.4]], kinds: ['seul', 'calme', 'echo'],
+    pad: { kind: 'souffle', chords: [[1, 4], [1], [3, 6]], vel: 0.8 },
+    cells: ['1:2 2 3:3 4:2 | 3:6', '5:3 4 3:4', '4:2 3 2 1:4', '6:3 5 4 3:5', '3 4 3 2:3 1:5', '2 3 5:4 4:2 3:4', '1:3 2 1:4', '3~4:4 3 2:5', '6 5 4:3 3 2 1:5'],
+    steps: {
+      baie: { ostinato: [{ instrument: 'sentierPagaie', vel: 0.12, hits: 'X---x---' }], kinds: ['berce', 'seul', 'calme'] },
+      plaine: { ostinato: [{ instrument: 'grandTambour', vel: 0.1, hits: 'X-x-----' }], kinds: ['berce', 'echo', 'seul'] },
+      lac: { ostinato: [{ instrument: 'tambourEau', vel: 0.12, hits: 'X---x-x-' }], kinds: ['berce', 'seul', 'calme'] },
+      neige: { pulse: 0.62, leads: [['cedre', 0.36], ['sentierVoix', 0.16]], kinds: ['calme', 'duo', 'seul'], pad: { kind: 'voix', chords: [[1, 4], [1]], vel: 0.6 } },
+      aurore: { leads: [['cedre', 0.4], ['sentierChoeur', 0.14, -12]], kinds: ['duo', 'seul', 'calme'], pad: { kind: 'voix', chords: [[1, 4], [3, 6], [2, 5], [1, 4]], vel: 0.7 } },
+    },
+  },
   bag: 'Les voix retrouvées',
   replayLabel: '🎶 Écouter l’air du vent',
   reward: { accessory: 'sentierEcharpe', name: 'Écharpe de l’aurore', text: 'Le vent n’a plus rien à y cacher : il a sa propre chanson. Il offre à {ami} son écharpe aux couleurs du matin.' },

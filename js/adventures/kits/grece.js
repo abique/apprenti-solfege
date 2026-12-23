@@ -507,19 +507,14 @@ registerKit({
     greceSabots(level) {
       calls(level, Array.from({ length: Math.round(between(4, 8)) }, (_, i) => [i % 2 ? 420 : 520, 250, 0.035]), { type: 'triangle', gain: 0.03, gap: 0.12 });
     },
-    greceLyre(level) {
-      const scale = [329.63, 392, 440, 493.88, 587.33, 659.26];
-      const from = Math.floor(between(0, 3));
-      calls(level, scale.slice(from, from + 4).map((f) => [f, f * 0.9995, 0.9]), { type: 'triangle', gain: 0.014, gap: -0.68 });
-    },
   },
   places: {
-    greceGrotte: { beds: (l) => { bed(l, 'lowpass', 210, { gain: 0.08, lfo: 0.1, depth: 0.7 }); bed(l, 'bandpass', 640, { Q: 0.7, gain: 0.022, lfo: 0.13, depth: 0.9 }); }, events: [['drop', 2.5, 6], ['greceLyre', 9, 18]] },
+    greceGrotte: { beds: (l) => { bed(l, 'lowpass', 210, { gain: 0.08, lfo: 0.1, depth: 0.7 }); bed(l, 'bandpass', 640, { Q: 0.7, gain: 0.022, lfo: 0.13, depth: 0.9 }); }, events: [['drop', 2.5, 6]] },
     greceSource: { beds: (l) => { bed(l, 'bandpass', 1450, { Q: 0.5, gain: 0.02, lfo: 0.45, depth: 0.35 }); bed(l, 'bandpass', 460, { gain: 0.035, lfo: 0.14 }); }, events: [['greceCigale', 1.2, 4], ['greceSabots', 6, 13], ['drip', 2, 5]] },
     greceMontagne: { beds: (l) => bed(l, 'bandpass', 380, { Q: 1.3, gain: 0.09, lfo: 0.08, depth: 0.8 }), events: [['greceAppel', 4, 9], ['bell', 5, 11]] },
     greceMer: { beds: (l) => { bed(l, 'bandpass', 520, { Q: 0.5, gain: 0.06, lfo: 0.13, depth: 0.9 }); bed(l, 'highpass', 2600, { Q: 0.4, gain: 0.009, lfo: 0.13, depth: 0.95 }); }, events: [['greceMouette', 3, 8]] },
     greceLabyrinthe: { beds: (l) => bed(l, 'lowpass', 170, { Q: 1, gain: 0.13, lfo: 0.07, depth: 0.6 }), events: [['greceMeuh', 6, 13], ['greceSabots', 4, 9]] },
-    greceOlympe: { beds: (l) => { bed(l, 'bandpass', 600, { Q: 0.6, gain: 0.035, lfo: 0.16, depth: 0.7 }); bed(l, 'lowpass', 260, { gain: 0.045, lfo: 0.1 }); }, events: [['greceLyre', 4, 9], ['greceCigale', 4, 9], ['chime', 7, 14]] },
+    greceOlympe: { beds: (l) => { bed(l, 'bandpass', 600, { Q: 0.6, gain: 0.035, lfo: 0.16, depth: 0.7 }); bed(l, 'lowpass', 260, { gain: 0.045, lfo: 0.1 }); }, events: [['greceCigale', 4, 9], ['bird', 7, 14]] },
   },
   accessory: { id: 'greceLaurier', name: 'Couronne de laurier', coversEyes: true, svg: LAUREL },
   memory: {

@@ -8,6 +8,7 @@ import { ADVENTURES, COMING, adventureState, canEnter, completeStep, currentStep
 import { CHALLENGES, notePads, recipeScore } from '../adventures/challenges.js';
 import { playScore } from '../adventures/score.js';
 import { startAmbience } from '../ambience.js';
+import { ambientSpec } from '../ambientMusic.js';
 import { companionName, companionSVG } from '../companion.js';
 import { memoryGifts } from '../memory.js';
 import { setInstrument, sfxBad, sfxGood, sfxLevelUp, sfxPop, stopMusic } from '../audio.js';
@@ -29,10 +30,12 @@ function challengeLevel(profile, spec) {
   return Math.min(2, Math.floor((getTrack(profile, cat.id).level / cat.levels.length) * 3));
 }
 
-/** Ambiance d'un lieu, avec son bouton pour la couper (choix gardé sur l'appareil). */
-function ambienceControl(place, onCleanup) {
+/** Ambiance d'une étape (bruits du lieu et musique), avec son bouton pour la couper (choix gardé sur l'appareil). */
+function ambienceControl(adv, step, onCleanup) {
   let amb = null;
   let ducked = false;
+  let scene = 'musique';
+  let back = 0;
   const btn = iconButton('', '', () => {
     store.device.ambience = !store.device.ambience;
     store.saveDevice();
@@ -40,16 +43,23 @@ function ambienceControl(place, onCleanup) {
   });
   function apply() {
     const on = store.device.ambience;
-    if (on && !amb) { amb = startAmbience(place); amb.duck(ducked); }
+    if (on && !amb) { amb = startAmbience(step.ambience, ambientSpec(adv, step)); amb.scene(scene); amb.duck(ducked); }
     if (!on && amb) { amb.stop(); amb = null; }
     btn.textContent = on ? '🍃' : '🔇';
-    btn.title = on ? 'Couper les bruits du décor' : 'Écouter les bruits du décor';
+    btn.title = on ? 'Couper l’ambiance' : 'Écouter l’ambiance';
     btn.setAttribute('aria-label', btn.title);
     btn.setAttribute('aria-pressed', String(on));
   }
   apply();
-  onCleanup(() => amb?.stop());
-  return { btn, duck(on) { ducked = on; amb?.duck(on); } };
+  onCleanup(() => { clearTimeout(back); amb?.stop(); });
+  return {
+    btn,
+    duck(on) { clearTimeout(back); ducked = on; amb?.duck(on); },
+    /** Silence pendant un morceau de `seconds` secondes, puis l'ambiance revient. */
+    hush(seconds) { this.duck(true); back = setTimeout(() => this.duck(false), seconds * 1000 + 1500); },
+    /** Ce qu'on entend : 'musique', 'nature' (les bruits seulement) ou 'silence'. */
+    scene(name) { scene = name; amb?.scene(name); },
+  };
 }
 
 // ---------- Liste ----------
@@ -117,14 +127,14 @@ export function renderAdventureMap({ app, navigate, onCleanup }, adv) {
     const done = isStepDone(p, adv, step);
     return h('button', {
       class: `souvenir${done ? '' : ' empty'}`, type: 'button', disabled: !done, title: done ? `Écouter : ${step.souvenir.name}` : 'À trouver',
-      onclick: () => { stopMusic(); playScore(step.discover.demos[step.souvenir.listen ?? 0].score); },
+      onclick: () => { stopMusic(); amb.hush(playScore(step.discover.demos[step.souvenir.listen ?? 0].score)); },
     }, h('span', { html: step.souvenir.icon }), h('small', {}, done ? step.souvenir.name : '?'));
   });
   const composeSpec = adv.steps.find((s) => s.challenge.type === 'compose')?.challenge;
   const recipe = composeSpec && recipeScore(composeSpec, state.recipe);
 
   const mood = now ? (state.done.length ? `Prochaine étape : ${now.name}. On y va ?` : text(adv.intro)) : text(adv.outro);
-  const amb = ambienceControl((now || adv.steps.at(-1)).ambience, onCleanup);
+  const amb = ambienceControl(adv, now || adv.steps.at(-1), onCleanup);
   app.append(
     h('div', { class: 'topbar' },
       backButton('Retour aux aventures', () => navigate('#/adventure')),
@@ -137,7 +147,7 @@ export function renderAdventureMap({ app, navigate, onCleanup }, adv) {
     h('section', { class: 'card adv-bag' },
       h('h2', {}, adv.bag),
       h('div', { class: 'souvenirs' }, souvenirs),
-      recipe ? h('button', { class: 'btn', type: 'button', onclick: () => { stopMusic(); playScore(recipe); } }, adv.replayLabel) : null));
+      recipe ? h('button', { class: 'btn', type: 'button', onclick: () => { stopMusic(); amb.hush(playScore(recipe)); } }, adv.replayLabel) : null));
 
   // Le compagnon marche depuis la dernière étape visitée jusqu'à la suivante.
   moveToken(lastSpot.get(spotKey(adv)) || selected);
@@ -169,7 +179,7 @@ export function renderAdventureStep({ app, navigate, onCleanup }, adv, step) {
   let phaseCleanups = [];
   lastSpot.set(spotKey(adv), step);
 
-  const amb = ambienceControl(step.ambience, onCleanup);
+  const amb = ambienceControl(adv, step, onCleanup);
   const chips = PHASES.map(([, label], i) => h('button', { type: 'button', class: 'adv-phase', onclick: () => { if (i <= reached && i < 3) show(i); } }, label));
   const main = h('div', { class: 'adv-main' });
   app.append(h('section', { class: 'ex adv-step', 'data-step': `${adv.id}/${step.id}`, style: `--c:${step.color}` },
@@ -200,7 +210,9 @@ export function renderAdventureStep({ app, navigate, onCleanup }, adv, step) {
       c.disabled = k > reached || k === 3 || i === 3;
       if (k === i) c.setAttribute('aria-current', 'step'); else c.removeAttribute('aria-current');
     });
-    amb.duck(i === 2);
+    // Rien ne doit gêner l'oreille : pas de musique quand on explore les notes, silence pendant le défi.
+    amb.duck(false);
+    amb.scene(['musique', 'nature', 'silence', 'musique'][i]);
     main.replaceChildren();
     [story, discover, challenge, souvenir][i]();
     window.scrollTo(0, 0);

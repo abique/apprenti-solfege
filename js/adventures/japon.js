@@ -244,6 +244,19 @@ export default tidyAll({
   icon: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2V9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M14 8H34V13H14ZM14 35H34V40H14Z" fill="currentColor"/><path d="M13 14.6H35Q37.6 17 39 20H9Q10.4 17 13 14.6ZM8 22H40Q40.6 24 40 26H8Q7.4 24 8 22ZM9 28H39Q37.6 31 35 33.4H13Q10.4 31 9 28Z" fill="currentColor"/><path d="M24 40V46" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
   intro: 'Demain, c’est le grand matsuri (まつり), la fête de l’été ! Mais un coup de vent a éparpillé la musique dans toute la vallée, et les lanternes se sont éteintes : elles ne brillent qu’en musique. {ami} et toi, vous partez les rallumer, une par une.',
   outro: 'たまや～！ かぎや～！ Toute la vallée brille, et le ciel aussi ! Tu peux revenir voir tes amis, et inventer une nouvelle musique de fête quand tu veux.',
+  // Très peu de notes, et beaucoup de « ma » : le silence entre les sons fait partie de la musique.
+  music: {
+    mode: 'japonMiyako', tonic: 64, pulse: 0.6, rest: [9, 18], leads: [['koto', 0.45], ['shakuhachi', 0.28]], kinds: ['calme', 'seul', 'echo', 'duo'],
+    pad: { kind: 'souffle', chords: [[1, 4], [1], [3, 6]], vel: 0.7 },
+    cells: ['5:3 4 3:4', '4:3 5 4:4', '3:2 2:2 1:4', '6:4 5 4 3:4', '4 3 2:2 1:4', '1:2 3:2 4:4', '4 5 6:4', '3:3 4 3 2 1:4', '6 5 4:2 3 2 1:4'],
+    steps: {
+      pont: { mode: 'japonMinyo', pulse: 0.46, rest: [7, 13], leads: [['koto', 0.45], ['shamisen', 0.3]], kinds: ['berce', 'seul', 'calme'], ostinato: [{ instrument: 'taiko', vel: 0.09, hits: 'X-----x-X---x---' }], cells: ['3 4 3:2 2:2 1:4', '4:2 5 4 3:4', '1 2 3:2 4:4', '6:3 5 4:4', '5 4 3 2:2 1:4', '4:3 3 2 3:4', '2:2 3:2 1:4'] },
+      bambous: { mode: 'japonMinyo', tonic: 62, pulse: 0.75, rest: [11, 22], leads: [['shakuhachi', 0.34]], kinds: ['calme', 'seul', 'calme', 'echo'], cells: ['3:3 4 3:4', '1:3 2 3:5', '5:2 4 3:2 2 1:5', '2~1:3 0 1:5', '6:5 5 4:4', '4:3 3 2:2 1:5'] },
+      onsen: { mode: 'japonMinyo', pulse: 0.42, leads: [['shamisen', 0.34], ['koto', 0.42]], kinds: ['seul', 'berce', 'duo', 'calme'], ostinato: [{ instrument: 'koto', vel: 0.2, octave: -12, cell: '1:2 4:2 6:2 4:2' }], pad: { kind: 'voix', chords: [[1, 4], [3, 6]], vel: 0.6 }, cells: ['3 4 3:2 2:2 1:4', '4 5 4 3 4:4', '6:2 5 4 3 4 3:2', '1 2 3 4:2 3 2 1:4', '5 4 3 2:2 1:4', '3:2 2 3 4:4'] },
+      theatre: { pulse: 0.66, leads: [['shakuhachi', 0.26], ['koto', 0.45, -12]], kinds: ['berce', 'calme', 'seul'], ostinato: [{ instrument: 'japonTsuzumi', vel: 0.1, hits: 'X-------x-----x-' }] },
+      fete: { mode: 'japonRyukyu', pulse: 0.36, rest: [6, 12], leads: [['shamisen', 0.32], ['koto', 0.45]], kinds: ['berce', 'duo', 'seul'], ostinato: [{ instrument: 'koto', vel: 0.2, octave: -12, cell: '1 4 6 4 3 4 6 4' }, { instrument: 'taiko', vel: 0.06, hits: 'X---x-x-' }], pad: { kind: 'voix', chords: [[1, 4], [3, 6]], vel: 0.6 }, cells: ['1 2 3 4:2 3 2 1:2', '4:2 5 6 5 4 3:2', '3 4 3 2 1:4', '6 5 4:2 3 4 5:2', '2 3 4:2 3 2 1:4', '5:2 4 3 4:4'] },
+    },
+  },
   bag: 'Dans ton furoshiki',
   replayLabel: '🏮 Écouter ma musique de fête',
   reward: { accessory: 'japonRenard', name: 'Masque de renard', text: 'Un masque de renard (きつねの おめん), comme on en porte sur le côté de la tête les soirs de fête. {ami} peut danser jusqu’au bout de la nuit !' },

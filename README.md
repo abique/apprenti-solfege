@@ -100,7 +100,8 @@ js/staff.js, js/piano.js       Portée SVG et clavier tactile
 js/adventures/*.js             Une aventure par fichier (+ index.js, score.js : mélodies en texte, challenges.js : types de défis)
 js/adventures/kits/*.js        Ce que chaque aventure ajoute : instruments, gammes, bruits, tenue, défi inédit
 js/instruments.js              Lyre, harpe, luth, flûte de Pan, chalumeau, carnyx, trompette, bourdon, percussions
-js/ambience.js                 Bruits de décor (forêt, source, forge, Nil, désert…)
+js/ambience.js                 Bruits de décor, lointains et rares (forêt, source, forge, Nil, désert…)
+js/ambientMusic.js             Musique d'ambiance des aventures : elle s'invente en jouant, dans la gamme du lieu
 js/memory.js                   Mémoire musicale : niveaux, sons à gagner, records
 js/exercises/*.js              Un fichier par exercice (+ runner.js, le moteur commun)
 js/screens/*.js                Écrans : joueurs, profil, accueil, réglages, piano, progrès, salle de concert

@@ -159,6 +159,20 @@ export default {
   icon: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M20 11L38 36H2Z" fill="currentColor"/><path d="M33 22L46 36H42" fill="currentColor"/><circle cx="37" cy="11" r="5.5" fill="currentColor"/><path d="M4 43q4 -4 8 0t8 0t8 0t8 0t8 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
   intro: 'Cette nuit, au bord du Nil, le soleil refuse de se lever ! Sa barque n’avance qu’en musique, et tous les sons d’Égypte se sont endormis. {ami} et toi, vous partez le long du fleuve pour les réveiller.',
   outro: 'Le jour se lève sur le Nil, et le soleil te sourit ! Tu peux rejouer chaque étape, et construire une nouvelle pyramide de musique quand tu veux.',
+  // La harpe et la gamme mystérieuse, au-dessus d'un souffle de désert.
+  music: {
+    mode: 'mystere', tonic: 60, pulse: 0.44, leads: [['harpe', 0.5], ['flute', 0.24]],
+    pad: { kind: 'cordes', chords: [[1, 5], [1, 5], [2, 6], [1, 5]], vel: 0.8 },
+    ostinato: [{ instrument: 'harpe', vel: 0.2, octave: -12, cell: '1 5 8 5 10 8 5 8' }],
+    cells: ['1:3 2 1:2 0:2 | 1:6', '5:3 6 5:2 4:2 | 3:5', '3 4 5:2 6 5 4:2 | 3:6', '8:3 7 6:2 5:2 | 6 5 4 3:5', '3:2 2:2 3 2 1:2 | 0 2 1:6', '1 3 4 5:3 6:2 | 5:6', '5 4 3 2:3 1:2 | 2 0 1:6', '8 9 8 7:3 6:2 | 5:7'],
+    steps: {
+      anes: { pulse: 0.4, leads: [['luth', 0.45], ['roseau', 0.18]], kinds: ['berce', 'seul', 'duo'], ostinato: [{ instrument: 'luth', vel: 0.22, octave: -12, cell: '1:2 5 1 8:2 5:2' }, { instrument: 'tambour', vel: 0.07, hits: 'X--x--x-' }] },
+      pyramide: { pulse: 0.55, rest: [8, 15], leads: [['harpe', 0.5], ['roseau', 0.16]], kinds: ['echo', 'calme', 'echo', 'seul'], pad: { kind: 'voix', chords: [[1, 5], [2, 6]], vel: 0.8 } },
+      scribes: { leads: [['luth', 0.45], ['harpe', 0.45]], kinds: ['duo', 'canon', 'seul', 'calme'] },
+      momie: { pulse: 0.52, rest: [8, 15], leads: [['harpe', 0.5, -12], ['flute', 0.22]], kinds: ['trois', 'calme', 'seul'], pad: { kind: 'orgue', chords: [[1], [1, 5], [2, 6]], vel: 0.8 } },
+      barque: { leads: [['flute', 0.26], ['harpe', 0.5]], kinds: ['berce', 'duo', 'calme'], pad: { kind: 'cordes', chords: [[1, 5], [4, 8], [3, 7], [1, 5]], vel: 0.9 } },
+    },
+  },
   bag: 'Dans la barque du soleil',
   replayLabel: '🎶 Écouter mon morceau',
   reward: { accessory: 'nemes', name: 'Némès', text: 'Le némès est la coiffe rayée des pharaons. On la voit sur le masque d’or de Toutânkhamon. {ami} peut la porter aussi !' },

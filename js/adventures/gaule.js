@@ -121,6 +121,20 @@ export default {
   icon: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 20Q6 40 24 41Q42 40 38 20Z" fill="currentColor"/><ellipse cx="24" cy="20" rx="16.5" ry="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M13 39L10 45M35 39L38 45" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/><path d="M27 14.500V4.500L34 3V11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><circle cx="24.500" cy="14" r="2.800" fill="currentColor"/><circle cx="31.500" cy="11.500" r="2.800" fill="currentColor"/></svg>',
   intro: 'Au village de Clairmousse, un grand chaudron chante toutes les nuits. Mais ce matin… silence ! Sa potion de musique s’est évaporée, et ses cinq sons se sont cachés dans la forêt. {ami} et toi, vous partez les retrouver !',
   outro: 'Le chaudron chante de nouveau, et tout Clairmousse danse ! Tu peux rejouer chaque étape, et inventer une nouvelle recette quand tu veux.',
+  // Lyre et flûte dans le vieux mode de Ré, sur une quinte tenue comme par une vielle.
+  music: {
+    mode: 're', tonic: 62, bar: 6, pulse: 0.42, leads: [['lyre', 0.5], ['flute', 0.3]], kinds: ['seul', 'duo', 'berce', 'calme'],
+    pad: { kind: 'anche', chords: [[1, 5], [1, 5], [0, 4], [1, 5]], vel: 0.8 },
+    ostinato: [{ instrument: 'lyre', vel: 0.2, octave: -12, cell: '1 5 8 5 8 5 | 1 5 9 5 8 5' }],
+    cells: ['5:3 4 3 2 | 1:6', '1 2 3 5:3 | 4:2 3 2:3', '8:2 7 5:3 | 6 5 4 5:3', '3 4 5 4:3 | 3 2 0 1:3', '5 7 8 7:3 | 5 4 3 4:3', '1:2 -2 1:3 | 2 3 2 1:3', '8:3 7:2 5 | 5:6', '5 4 3 4 3 2 | 3 2 0 1:3'],
+    steps: {
+      village: { mode: 'sol', tonic: 67, pulse: 0.38, leads: [['lyre', 0.5], ['flute', 0.26, -12]], cells: ['1 2 3 5:3 | 6 5 3 2:3', '5:2 3 2 3 5 | 1:6', '3:2 4 5:2 6 | 5:3 3:3', '6 5 3 5:3 | 2 3 2 1:3', '1:2 0 -2:2 0 | 1:6'] },
+      source: { pulse: 0.46, leads: [['lyre', 0.45, 12], ['flute', 0.28]], kinds: ['duo', 'duo', 'echo', 'berce'], pad: { kind: 'verre', chords: [[1, 5], [3, 7], [4, 8], [1, 5]], vel: 0.6 }, ostinato: [{ instrument: 'lyre', vel: 0.2, cell: '1 3 5 8 5 3' }] },
+      forge: { pulse: 0.36, leads: [['flute', 0.3], ['lyre', 0.5, -12]], kinds: ['berce', 'marche', 'seul'], ostinato: [{ instrument: 'tambour', vel: 0.1, hits: 'X--x--' }, { instrument: 'lyre', vel: 0.18, octave: -12, cell: '1:3 5:2 5' }] },
+      menhirs: { pulse: 0.6, rest: [8, 16], leads: [['flute', 0.3], ['carnyx', 0.14, -12]], kinds: ['echo', 'calme', 'seul', 'echo'], pad: { kind: 'souffle', chords: [[1, 5], [0, 4]], vel: 0.9 } },
+      fete: { mode: 'sol', tonic: 67, pulse: 0.33, kinds: ['berce', 'duo', 'canon', 'berce'], leads: [['lyre', 0.5], ['flute', 0.26, -12]], cells: ['5 6 5 3:3 | 2 3 2 1:3', '1 2 3 5:3 | 6 5 3 5:3', '8:2 6 5:2 3 | 2:3 3:3', '3 2 1 2:3 | 0 -2 0 1:3', '5:2 6 7:2 6 | 5:3 2:3'], ostinato: [{ instrument: 'tambour', vel: 0.09, hits: 'X--x-x' }, { instrument: 'lyre', vel: 0.2, octave: -12, cell: '1 5 8 5 8 5 | 0 4 7 4 7 4' }] },
+    },
+  },
   bag: 'Dans le chaudron',
   replayLabel: '🎶 Écouter ma recette',
   reward: { accessory: 'torque', name: 'Torque celte', text: 'Le torque est un collier rigide, souvent en or ou en bronze. Les Celtes le portaient autour du cou. {ami} peut le porter aussi !' },

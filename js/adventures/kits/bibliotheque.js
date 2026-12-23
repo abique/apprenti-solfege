@@ -127,9 +127,9 @@ function plume(midi, { vel = 0.75, ...opts } = {}) {
 // ---------- Bruits de la bibliothèque ----------
 /** Un souffle de papier, de tissu ou de pinceau : du bruit filtré qui glisse d'une hauteur à une autre. */
 function rustle(level, from, to, dur, force, { delay = 0, Q = 0.8 } = {}) {
-  voice({ delay, quiet: true, kind: 'ambient' }, dur + 0.05, (c, t0, env, add) => {
+  voice({ delay, quiet: true, kind: 'ambient', out: level }, dur + 0.05, (c, t0, env, add) => {
     env.gain.setValueAtTime(0.0001, t0);
-    env.gain.linearRampToValueAtTime(force * level.gain.value, t0 + dur * 0.35);
+    env.gain.linearRampToValueAtTime(force, t0 + dur * 0.35);
     env.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     const n = noise(c);
     const f = filter(c, 'bandpass', from, Q);
@@ -142,11 +142,6 @@ function rustle(level, from, to, dur, force, { delay = 0, Q = 0.8 } = {}) {
 }
 const events = {
   biblioPage(level) { rustle(level, 900, 3400, 0.34, 0.05); rustle(level, 2600, 700, 0.16, 0.035, { delay: 0.36 }); },
-  biblioTic(level) { calls(level, [[2300, 1700, 0.014], [1800, 1300, 0.014], [2300, 1700, 0.014], [1800, 1300, 0.014]], { type: 'triangle', gain: 0.014, gap: 0.62 }); },
-  biblioVerre(level) {
-    const f = [2093, 2349, 2637, 3136][Math.floor(Math.random() * 4)];
-    calls(level, [[f, f * 0.999, 0.7], [f * 1.335, f * 1.334, 0.6]], { gain: 0.012, gap: -0.5 });
-  },
   biblioPinceau(level) { for (let i = 0; i < 3; i++) rustle(level, i % 2 ? 1300 : 700, i % 2 ? 700 : 1300, 0.24, 0.03, { delay: i * 0.27 }); },
   biblioAile(level) { for (let i = 0; i < 7; i++) rustle(level, 420, 260, 0.07, 0.07, { delay: i * 0.075 }); },
   biblioEtoile(level) {
@@ -155,12 +150,12 @@ const events = {
   },
 };
 const places = {
-  biblioPoemes: { beds: (l) => bed(l, 'lowpass', 230, { gain: 0.05, lfo: 0.09 }), events: [['scribble', 1.8, 5], ['biblioPage', 4, 9]] },
-  biblioLabo: { beds: (l) => bed(l, 'lowpass', 300, { gain: 0.05, lfo: 0.3 }), events: [['bubble', 1, 3.2], ['biblioVerre', 3, 7]] },
+  biblioPoemes: { beds: (l) => bed(l, 'lowpass', 230, { gain: 0.05, lfo: 0.09 }), events: [['biblioPage', 4, 9]] },
+  biblioLabo: { beds: (l) => bed(l, 'lowpass', 300, { gain: 0.05, lfo: 0.3 }), events: [['bubble', 1, 3.2]] },
   biblioAtelier: { beds: (l) => bed(l, 'bandpass', 2400, { Q: 0.4, gain: 0.012, lfo: 0.2, depth: 0.4 }), events: [['biblioPinceau', 1.8, 4.5], ['drip', 1.5, 4]] },
   biblioTheatre: { beds: (l) => bed(l, 'lowpass', 190, { gain: 0.08, lfo: 0.12 }), events: [['crackle', 0.7, 2.2], ['biblioAile', 4, 9]] },
-  biblioCoupole: { beds: (l) => bed(l, 'bandpass', 380, { Q: 1.3, gain: 0.06, lfo: 0.07, depth: 0.8 }), events: [['biblioEtoile', 4, 9], ['chime', 6, 12]] },
-  biblioSalon: { beds: (l) => bed(l, 'lowpass', 240, { gain: 0.05, lfo: 0.15 }), events: [['biblioTic', 5, 9], ['biblioPage', 2.5, 6], ['chime', 7, 13]] },
+  biblioCoupole: { beds: (l) => bed(l, 'bandpass', 380, { Q: 1.3, gain: 0.06, lfo: 0.07, depth: 0.8 }), events: [['biblioEtoile', 4, 9]] },
+  biblioSalon: { beds: (l) => bed(l, 'lowpass', 240, { gain: 0.05, lfo: 0.15 }), events: [['biblioPage', 2.5, 6]] },
 };
 
 // ---------- Tenue : le chapeau d'érudit ----------

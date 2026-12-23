@@ -322,6 +322,21 @@ export default {
   icon: '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M22.6 21Q14 13 3 16V40Q14 37 22.6 43.5ZM25.4 21Q34 13 45 16V40Q34 37 25.4 43.5Z"/><path d="M24 17V7L34 4.5V13" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/><circle cx="21" cy="17" r="3.6" fill="currentColor"/><circle cx="31" cy="13.5" r="3.6" fill="currentColor"/></svg>',
   intro: 'Cette nuit, dans la bibliothèque, on a entendu un grand soupir de papier. Le Grand Livre de la musique s’est ouvert tout seul… et ses pages sont blanches ! Plus une seule note. {ami} et toi, vous partez les chercher, d’étage en étage.',
   outro: 'Toutes les lampes se sont rallumées, et le Grand Livre chante ! Tu peux rejouer chaque étape, et écrire un nouveau morceau en miroir quand tu veux.',
+  // Célesta, verres et boîte à musique : le côté mystérieux de la musique.
+  music: {
+    level: 0.8, mode: 'biblioMineur', tonic: 72, bar: 6, pulse: 0.46, leads: [['celesta', 0.42], ['boite', 0.35], ['verre', 0.28]],
+    pad: { kind: 'verre', chords: [[1, 5], [6, 8], [4, 8], [5, 7]], octave: -24, vel: 0.9 },
+    ostinato: [{ instrument: 'boite', vel: 0.16, octave: -12, cell: '1 5 8 10 8 5 | 1 6 8 10 8 6' }],
+    cells: ['1 3 5 8:3 | 7 6 5 4:3', '5 4 3 2:3 | 3 2 1:4', '3:3 2 3 4 | 5:6', '8:2 7 8:3 | 6:2 5 6:3', '1 5 3 6 5 3 | 4:3 2:3', '5 8 7 6 5 4 | 3 2 1:4', '3 2 1 0:3 | 1:6', '4:2 5 3:3 | 2:2 0 1:3'],
+    steps: {
+      poesie: { kinds: ['duo', 'seul', 'berce', 'duo'] },
+      science: { pulse: 0.56, leads: [['verre', 0.3], ['celesta', 0.4]], kinds: ['calme', 'echo', 'seul'] },
+      art: { mode: 'biblioTons', leads: [['celesta', 0.42], ['verre', 0.26]], kinds: ['marche', 'berce', 'calme', 'echo'], pad: { kind: 'verre', chords: [[1, 3], [2, 4], [3, 5]], octave: -24, vel: 0.8 }, ostinato: [{ instrument: 'boite', vel: 0.15, octave: -12, cell: '1 3 5 7 5 3 | 2 4 6 8 6 4' }], cells: ['1 2 3 4:3 | 3 2 1:4', '5 4 3 5:3 | 6:6', '7:2 6 5:3 | 4 3 2 3:3', '3 5 4 2:3 | 1:6', '1 3 2 4 3 5 | 4:6', '4 3 2 3 2 0 | 1:6'] },
+      legendes: { leads: [['clavecin', 0.24, -12], ['celesta', 0.4]], kinds: ['seul', 'marche', 'duo', 'calme'], pad: { kind: 'cordes', chords: [[1, 5], [6, 8], [4, 8], [5, 7]], octave: -24, vel: 0.8 } },
+      astronomie: { pulse: 0.5, leads: [['celesta', 0.4], ['verre', 0.28]], kinds: ['canon', 'berce', 'calme'], ostinato: [{ instrument: 'boite', vel: 0.15, octave: -12, cell: '1:3 5:3 8:3 5:3' }, { instrument: 'celesta', vel: 0.12, octave: 0, cell: '5:4 3:4 8:4' }] },
+      musique: { leads: [['celesta', 0.42], ['clavecin', 0.22, -12], ['boite', 0.34]], kinds: ['canon', 'duo', 'berce', 'seul'] },
+    },
+  },
   bag: 'Entre les pages du Grand Livre',
   replayLabel: '🎶 Écouter mon morceau en miroir',
   reward: { accessory: 'chapeauErudit', name: 'Chapeau d’érudit', text: 'Un érudit, c’est quelqu’un qui a lu beaucoup de livres… et qui a encore envie d’apprendre. {ami} peut porter ce chapeau aussi !' },

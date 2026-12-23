@@ -422,7 +422,6 @@ registerKit({
       const f = between(3900, 4500);
       calls(level, Array.from({ length: Math.round(between(3, 6)) }, () => [f, f * 1.01, 0.045]), { gain: 0.009, gap: 0.035 });
     },
-    balTic(level) { calls(level, [[1900, 1500, 0.02]], { type: 'square', gain: 0.012 }); },
     balVerres(level) { // on trinque avec du jus de citrouille
       const f = between(2100, 2700);
       calls(level, [[f, f * 0.999, 0.4], [f * 1.19, f * 1.19, 0.5]], { gain: 0.012, gap: -0.33 });
@@ -431,7 +430,7 @@ registerKit({
   places: {
     balEscalier: { beds: (l) => bed(l, 'bandpass', 330, { Q: 1.1, gain: 0.08, lfo: 0.09, depth: 0.7 }), events: [['crackle', 0.6, 2], ['balGrince', 8, 15]] },
     balCrypte: { beds: (l) => bed(l, 'lowpass', 170, { Q: 1, gain: 0.12, lfo: 0.08, depth: 0.6 }), events: [['drop', 3, 7], ['balClac', 2.5, 6]] },
-    balTribune: { beds: (l) => { bed(l, 'lowpass', 200, { gain: 0.09, lfo: 0.12 }); bed(l, 'bandpass', 800, { Q: 1.5, gain: 0.015, lfo: 0.2, depth: 0.8 }); }, events: [['balVent', 5, 10], ['balTic', 0.9, 1.3]] },
+    balTribune: { beds: (l) => { bed(l, 'lowpass', 200, { gain: 0.09, lfo: 0.12 }); bed(l, 'bandpass', 800, { Q: 1.5, gain: 0.015, lfo: 0.2, depth: 0.8 }); }, events: [['balVent', 5, 10]] },
     balPotager: { beds: (l) => bed(l, 'bandpass', 480, { Q: 0.7, gain: 0.05, lfo: 0.15, depth: 0.7 }), events: [['balGrillon', 0.7, 2.2], ['owl', 6, 12]] },
     balPorte: { beds: (l) => bed(l, 'bandpass', 300, { Q: 1.6, gain: 0.09, lfo: 0.1, depth: 0.8 }), events: [['balGrince', 3.5, 8], ['balVent', 5, 11]] },
     balSalle: { beds: (l) => bed(l, 'lowpass', 320, { gain: 0.08, lfo: 0.4 }), events: [['balVerres', 1.8, 5], ['crackle', 0.8, 2.4], ['balClac', 6, 12]] },

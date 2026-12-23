@@ -67,6 +67,25 @@ function makeReverb() {
   return { input, conv, out };
 }
 
+/** La sortie commune, sans réverbération. */
+export const directOut = () => { getCtx(); return dry; };
+
+let hallImpulse = null;
+/** Une grande salle sombre et douce pour les ambiances. Elle n'est jamais coupée par stopMusic(). @returns {{input, nodes}} */
+export function makeHall(out, { send = 0.6, cut = 2200 } = {}) {
+  hallImpulse ||= makeImpulse(getCtx(), 3.2);
+  const input = ctx.createGain();
+  input.gain.value = send;
+  const conv = ctx.createConvolver();
+  conv.buffer = hallImpulse;
+  const dark = ctx.createBiquadFilter();
+  dark.type = 'lowpass';
+  dark.frequency.value = cut;
+  dark.Q.value = 0.3;
+  input.connect(conv).connect(dark).connect(out);
+  return { input, nodes: [input, conv, dark] };
+}
+
 /** Coupe la traîne de réverbération en cours (fondu court) et repart avec une réverb neuve. */
 function resetReverb() {
   const old = reverb;
@@ -113,11 +132,12 @@ function disconnectAll(nodes) {
  * Crée une « voix » : ses sources passent par un gain d'arrêt (vca) sans automation,
  * qu'on peut donc toujours baisser proprement, même si la note n'a pas encore commencé.
  * @param {'music'|'sfx'|'ambient'} kind
+ * @param {AudioNode|null} out  où l'envoyer (la musique d'ambiance a sa propre sortie) ; sinon, sortie et réverbération communes
  */
-export function makeVoice(kind) {
+export function makeVoice(kind, out = null) {
   const vca = ctx.createGain();
-  vca.connect(dry);
-  vca.connect(reverb.input);
+  vca.connect(out || dry);
+  if (!out) vca.connect(reverb.input);
   const v = { kind, vca, sources: [], nodes: [vca] };
   voices.add(v);
   return v;
@@ -155,7 +175,7 @@ export function setInstrument(play) {
  * @param {number} midi
  * @param {{delay?:number, dur?:number, vel?:number, quiet?:boolean, kind?:'music'|'sfx'}} opts
  */
-export function playNote(midi, { delay = 0, dur = 1.4, vel = 0.75, quiet = false, kind = 'music' } = {}) {
+export function playNote(midi, { delay = 0, dur = 1.4, vel = 0.75, quiet = false, kind = 'music', out = null } = {}) {
   if (instrument && kind === 'music') return instrument(midi, { delay, dur, vel, quiet });
   const c = getCtx();
   const t0 = c.currentTime + 0.03 + delay;
@@ -163,7 +183,7 @@ export function playNote(midi, { delay = 0, dur = 1.4, vel = 0.75, quiet = false
   const f = freqOfMidi(midi);
   // Les graves paraissent plus faibles : on compense un peu.
   const amp = vel * 0.3 * (1 + Math.max(0, 60 - midi) / 40) * (1 - Math.max(0, midi - 84) / 60);
-  const v = makeVoice(kind);
+  const v = makeVoice(kind, out);
 
   const osc = c.createOscillator();
   osc.setPeriodicWave(getPianoWave());

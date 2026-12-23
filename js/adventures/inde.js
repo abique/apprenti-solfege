@@ -219,6 +219,19 @@ export default {
   icon: '<svg viewBox="0 0 48 48" aria-hidden="true"><g fill="currentColor"><path d="M24 34Q15 20 24 5Q33 20 24 34Z"/><path d="M21 35Q7 29 9 12Q19 18 21 35ZM27 35Q41 29 39 12Q29 18 27 35Z"/><path d="M19 37Q4 38 1 24Q13 24 19 37ZM29 37Q44 38 47 24Q35 24 29 37Z"/></g><path d="M8 43q4 -4 8 0t8 0t8 0t8 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
   intro: 'Au palais des ragas, chaque moment du jour a sa musique. Mais ce matin, quelqu’un a chanté un raga du soir… et le soleil ne sait plus l’heure qu’il est ! Il attend derrière la colline. {ami} et toi, vous allez remettre la journée en musique.',
   outro: 'Le soleil a retrouvé l’heure, et la journée avance de nouveau, du matin jusqu’aux étoiles. Tu peux rejouer chaque étape, et composer un autre lever de soleil quand tu veux.',
+  // Le tanpura ne s'arrête pas ; la flûte ou le sitar s'y promènent, avec le raga du moment.
+  music: {
+    level: 0.8, mode: 'indeBhairav', tonic: 60, bar: 16, pulse: 0.3, steady: true, rest: [4, 9], leads: [['bansuri', 0.26], ['sitar', 0.4]], kinds: ['calme', 'seul', 'duo'],
+    ostinato: [{ instrument: 'tanpura', vel: 0.2, octave: -12, cell: '5:4 8:4 8:4 1:4' }],
+    cells: ['1:3 3 4:2 5:7', '6~5:7 5:5', '4 3 4:2 2~1:7 1:5', '5:2 6 7 8:8', '7 8 6~5:6 5:5', '4:2 3 4 2~1:6 1:6', '3:2 4 5:3 4 3:5', '0:2 2~1:6 1:6'],
+    steps: {
+      jardin: { mode: 'indeYaman', leads: [['bansuri', 0.28]], cells: ['0:2 2:2 3:8', '2 3 4 5:4 4 3:6', '4 6 7:5 6 5:4', '4:2 3:2 2 3:8', '0:2 2 1:8', '8:3 7 6 5:3 4:2 3:5', '3:2 2 0 2 1:8'] },
+      cour: { leads: [['sitar', 0.4], ['bansuri', 0.24]], ostinato: [{ instrument: 'tanpura', vel: 0.2, octave: -12, cell: '5:4 8:4 8:4 1:4' }, { instrument: 'tabla', vel: 0.07, hits: 'X---x---X-----x-' }] },
+      mur: { mode: 'indeBhupali', leads: [['sitar', 0.42]], ostinato: [{ instrument: 'tanpura', vel: 0.2, octave: -12, cell: '4:4 6:4 6:4 1:4' }], cells: ['3:4 2 1 0:4', '1 2 3:8', '3 4 5:4 4 3:5', '4~3:5 2 1:7', '0 1 2:3 3~2:4 1:6', '6:4 5 4 3:6', '5 6 7:4 6 5:5'] },
+      banian: { mode: 'indeBhupali', leads: [['bansuri', 0.28], ['sitar', 0.4]], kinds: ['trois', 'seul', 'calme'], ostinato: [{ instrument: 'tanpura', vel: 0.2, octave: -12, cell: '4:4 6:4 6:4 1:4' }], cells: ['4 3 2 1:5', '3:2 2 3 4:6', '3 4 5:4 4 3:5', '6 5 4 3:2 1:5', '5 6 5:2 4:6', '0 1 2:2 1:6'] },
+      cadran: { mode: 'indeBhupali', leads: [['sitar', 0.42], ['bansuri', 0.26], ['sarangi', 0.12]], kinds: ['seul', 'duo', 'calme'], ostinato: [{ instrument: 'tanpura', vel: 0.2, octave: -12, cell: '4:4 6:4 6:4 1:4' }], cells: ['5:4 4 5 6:5', '4:2 5 6 5~4:6', '6:3 5 4:2 3:5', '3 4 5:2 4 3 2 1:6', '7 6 5:4 4:5', '4 3 2:2 1:7'] },
+    },
+  },
   bag: 'Dans la malle aux ragas',
   replayLabel: '🎶 Écouter mon lever de soleil',
   reward: { accessory: 'indeGuirlande', name: 'Guirlande de fête', text: 'Une guirlande d’œillets d’Inde, comme aux fêtes et aux mariages en Inde. Et devine : malgré leur nom, ces fleurs viennent d’Amérique ! {ami} peut la porter aussi.' },

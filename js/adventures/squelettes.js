@@ -261,6 +261,20 @@ export default {
   icon: '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 4C12 4 5 12 5 22Q5 30 11 33V39Q24 47 37 39V33Q43 30 43 22C43 12 36 4 24 4ZM16 16.500A5.500 6.500 0 1 0 16.010 16.500ZM32 16.500A5.500 6.500 0 1 0 32.010 16.500ZM24 28L20.500 33H27.500Z"/></svg>',
   intro: 'Sous le vieux donjon, le Grand Bal commence à minuit. Mais cette nuit, l’horloge boude : elle s’est arrêtée à minuit moins une ! Elle attend la musique du bal, celle qui fait frissonner… et qui rassure juste après. Les habitants l’ont oubliée. {ami} et toi, vous descendez les aider !',
   outro: 'DONG ! Minuit a sonné, et tout le donjon danse ! On a frissonné, puis on s’est rassuré : c’est ça, le secret du bal. Tu peux rejouer chaque étape, et composer une nouvelle valse quand tu veux.',
+  // Une petite valse de minuit, tout bas, jouée sur des os.
+  music: {
+    level: 0.8, mode: 'balMineur', tonic: 69, bar: 6, pulse: 0.42, leads: [['os', 0.4], ['balPizz', 0.4], ['spectre', 0.14]], kinds: ['berce', 'seul', 'duo', 'calme'],
+    pad: { kind: 'orgue', chords: [[1, 5], [4, 8], [5, 7], [1, 5]], octave: -24, vel: 0.7 },
+    ostinato: [{ instrument: 'contrebasse', vel: 0.13, octave: -24, cell: '1:3 5:3' }, { instrument: 'balPizz', vel: 0.11, octave: -12, cell: '- 3 5 - 3 5' }],
+    cells: ['1 3 5 8:3 | 7 6 5 4:3', '5:2 6 5:3 | 4 3 2 3:3', '3 2 1 0:3 | 1:6', '8:2 7 8 5:2 | 6 5 4 3:3', '5 4 3 2:3 | 2 0 1:4', '1 3 5 4:3 | 3 2 3 1:3', '3:2 4 5:3 | 6:2 4 5:3', '8 7 8 6:3 | 5 4 5 3:3', '5:3 3:3 | 2 3 0 1:3'],
+    steps: {
+      crypte: { mode: 'balNaturel', pulse: 0.5, rest: [8, 15], leads: [['os', 0.4, -12], ['spectre', 0.14]], kinds: ['echo', 'calme', 'seul'], pad: { kind: 'voix', chords: [[1, 5], [6, 8]], octave: -24, vel: 0.7 }, cells: ['1 3 5 4:3 | 3:6', '5:2 6 5:3 | 4 3 2 1:3', '8:3 7:3 | 5:6', '3 2 1 0:3 | 1:6', '5 4 3 4 3 2 | 1:6', '1:2 2 3:3 | 5:6'] },
+      orgue: { leads: [['orgue', 0.12], ['balPizz', 0.38]], kinds: ['berce', 'canon', 'calme'], ostinato: [{ instrument: 'contrebasse', vel: 0.15, octave: -24, cell: '8:3 7:3 6:3 5:3 | 4:3 3:3 2:3 5:3' }], pad: null },
+      potager: { leads: [['balPizz', 0.42], ['os', 0.4]], kinds: ['duo', 'trois', 'calme', 'seul'], rest: [8, 16] },
+      porte: { pulse: 0.5, leads: [['spectre', 0.14], ['os', 0.4]], kinds: ['calme', 'echo', 'seul'], pad: { kind: 'orgue', chords: [[5, 8], [5, 7], [1, 3], [1, 5]], octave: -24, vel: 0.7 } },
+      bal: { pulse: 0.36, kinds: ['berce', 'berce', 'duo', 'canon'] },
+    },
+  },
   bag: 'Dans le coffre du bal',
   replayLabel: '🎶 Écouter ma valse',
   reward: { accessory: 'hautdeforme', name: 'Haut-de-forme de bal', text: 'Au Grand Bal, tout le monde met son plus beau chapeau, même les fantômes. Celui de {ami} brille dans le noir !' },

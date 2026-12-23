@@ -209,6 +209,21 @@ export default {
   icon: '<svg viewBox="0 0 48 48" aria-hidden="true"><g fill="currentColor"><path d="M17 44V17L24 4L31 17V44Z"/><path d="M4 44L7 27L13 21L14.5 29V44ZM44 44L41 27L35 21L33.5 29V44Z"/><path d="M39 3Q39.8 8.2 45 9Q39.8 9.8 39 15Q38.2 9.8 33 9Q38.2 8.2 39 3Z"/></g></svg>',
   intro: 'Tout au fond de la grotte vit le Cœur, un cristal géant qui change les sons en lumière. Mais ce soir, il s’est endormi, et tout devient sombre… Dans chaque salle, un habitant garde une de ses facettes. {ami} et toi, vous allez les réveiller en musique !',
   outro: 'Le Cœur est réveillé, et la grotte brille de mille couleurs ! Tu peux rendre visite à ses habitants, et inventer de nouvelles lumières quand tu veux.',
+  // Des lames de cristal dans une très grande salle, avec le Fa dièse lumineux du mode lydien.
+  music: {
+    level: 1.3, mode: 'cristalLydien', tonic: 72, pulse: 0.5, rest: [7, 14], leads: [['cristal', 0.36], ['geode', 0.3]], kinds: ['calme', 'seul', 'duo', 'echo'],
+    pad: { kind: 'verre', chords: [[1, 5], [2, 6], [3, 7], [1, 5]], octave: -24, vel: 0.9 },
+    ostinato: [{ instrument: 'cristal', vel: 0.14, octave: -12, cell: '1 5 9 10 9 5 9 5' }],
+    cells: ['1:2 3:2 5:4', '4 5 8:6', '8 7 5:2 4:4', '5 4 3:2 1:4', '2:2 4:2 6:4', '3 2 1:5', '9:2 8 7 5:4', '5:2 3 2 1:4', '3 5 7:2 6:4'],
+    steps: {
+      gouttes: { rest: [9, 18], kinds: ['calme', 'echo', 'calme', 'seul'], leads: [['cristal', 0.36]] },
+      pierres: { leads: [['lithophone', 0.4, -12], ['cristal', 0.34]], kinds: ['duo', 'berce', 'seul', 'calme'] },
+      escalier: { kinds: ['marche', 'berce', 'marche', 'calme'], pulse: 0.42 },
+      geode: { leads: [['geode', 0.32], ['cristal', 0.34]], pad: { kind: 'verre', chords: [[1, 5], [1, 3, 5], [2, 4, 6], [1, 3, 5]], octave: -24, vel: 1 } },
+      lac: { pulse: 0.62, leads: [['geode', 0.3]], kinds: ['calme', 'seul', 'echo'], pad: { kind: 'orgue', chords: [[1, 5], [2, 6]], octave: -24, vel: 0.8 } },
+      coeur: { kinds: ['berce', 'canon', 'duo', 'calme'] },
+    },
+  },
   bag: 'Les facettes réveillées',
   replayLabel: '🎶 Écouter mon thème et ses lumières',
   reward: { accessory: 'cristalLampe', name: 'Lampe de cristal', text: 'Une lampe d’explorateur, avec un petit éclat de la lumière du Cœur. {ami} peut la porter partout, même en plein jour !' },

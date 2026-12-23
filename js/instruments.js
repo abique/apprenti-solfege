@@ -1,5 +1,5 @@
 // Instruments des aventures, entièrement synthétisés (donc disponibles hors ligne).
-// Chaque instrument est une fonction (midi, { delay, dur, vel, quiet, kind }) → instant de début, comme playNote.
+// Chaque instrument est une fonction (midi, { delay, dur, vel, quiet, kind, out }) → instant de début, comme playNote.
 import { getCtx, makeVoice, startSources, markBusy, playNote } from './audio.js';
 import { freqOfMidi } from './music.js';
 
@@ -91,10 +91,10 @@ export function noise(c) {
  * Prépare une voix de `length` secondes, laisse `build(c, t0, env, add)` brancher ses sons sur `env`, puis la programme.
  * add.source(...) : ce qui démarre et s'arrête (oscillateurs, bruit) ; add.node(...) : le reste (filtres, gains).
  */
-export function voice({ delay = 0, quiet = false, kind = 'music' }, length, build) {
+export function voice({ delay = 0, quiet = false, kind = 'music', out = null }, length, build) {
   const c = getCtx();
   const t0 = c.currentTime + 0.03 + delay;
-  const v = makeVoice(kind);
+  const v = makeVoice(kind, out);
   const env = gain(c, 0.0001);
   env.connect(v.vca);
   v.nodes.push(env);
