@@ -455,7 +455,7 @@ export default tidyAll({
           { label: 'Un feu d’artifice : hanabi (はなび) !', score: { pulse: 1, parts: [{ instrument: 'japonHanabi', notes: Object.assign([0, 1.5, 2.6].map((at) => ({ midi: 60, at, len: 1 })), { beats: 5 }), vel: 0.95 }] } },
         ],
         truth: 'En été, à Obon (おぼん), on danse le bon odori (ぼんおどり) sous les lanternes. Et devant les feux d’artifice, on crie « Tamaya ! Kagiya ! » (たまや！ かぎや！) : ce sont les noms de deux maisons d’artificiers d’Edo, l’ancienne Tokyo. On les applaudit encore !',
-        legendTitle: 'Ce que l’on se transmet',
+        legendTitle: '🎎 Ce que l’on se transmet',
         legend: 'À Obon, on pense aux ancêtres de la famille : on dit qu’ils reviennent passer quelques jours à la maison. On allume des lumières pour les guider, on danse pour leur faire plaisir, puis on leur dit au revoir. Et les renards ? On les appelle les messagers d’Inari (いなり) : ils gardent souvent l’entrée de ses sanctuaires.',
       },
       challenge: COMPOSE,
