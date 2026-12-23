@@ -7,7 +7,7 @@ import { getTrack } from '../adaptive.js';
 import { ACCESSORIES } from '../avatars.js';
 import { companionSVG } from '../companion.js';
 import { sfxBad, sfxPop, sfxLevelUp, stopMusic, stopAll } from '../audio.js';
-import { h, pick, animate, confetti, BACK_ICON, fromHTML } from '../ui.js';
+import { h, fr, pick, animate, confetti, BACK_ICON, fromHTML } from '../ui.js';
 
 export const CHRONO_SECONDS = 60;
 const LOW_SECONDS = 10;
@@ -70,7 +70,7 @@ export function runChrono(ctx, cat, levelIndex) {
     else if (mood === 'idle') mascotSvg.classList.add('idle-bob');
   }
   function say(text) {
-    bubble.textContent = text;
+    bubble.textContent = fr(text);
     animate(bubble, 'pop');
   }
 

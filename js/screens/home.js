@@ -7,6 +7,7 @@ import { CATEGORIES } from '../exercises/index.js';
 import { CHRONO_CATEGORIES } from './chrono.js';
 import { ICONS } from '../exercises/common.js';
 import { ADVENTURES, adventureState, currentStep } from '../adventures/index.js';
+import { bestMemory } from '../memory.js';
 import { h, pick, animate, medalSVG, progressBar, iconButton } from '../ui.js';
 import { playNote } from '../audio.js';
 
@@ -68,16 +69,17 @@ export function renderHome({ app, navigate, onCleanup }) {
         progressBar(t?.mastered ? 1 : t ? levelProgress(t) : 0, 'Progression')));
   });
 
-  // Aventure en cours : la première pas encore terminée.
-  const adv = ADVENTURES.find((a) => currentStep(p, a)) || ADVENTURES[0];
+  // Aventure en cours : la première pas encore terminée. Une aventure jamais ouverte est annoncée, et la carte mène à la liste.
+  const adv = ADVENTURES.find((a) => currentStep(p, a)) || ADVENTURES.at(-1);
+  const fresh = ADVENTURES.find((a) => !adventureState(p, a).done.length);
   const advStep = currentStep(p, adv);
   const advDone = adventureState(p, adv).done.length;
-  const adventure = h('button', { class: 'cat-card adv-home', type: 'button', style: `--c:${adv.color}`, onclick: () => navigate(advDone ? `#/adventure/${adv.id}` : '#/adventure') },
-    advDone ? null : h('span', { class: 'badge' }, 'Nouveau ✨'),
+  const adventure = h('button', { class: 'cat-card adv-home', type: 'button', style: `--c:${adv.color}`, onclick: () => navigate(fresh || !advStep ? '#/adventure' : `#/adventure/${adv.id}`) },
+    fresh ? h('span', { class: 'badge' }, advDone ? `Nouveau : ${fresh.title} ✨` : 'Nouveau ✨') : null,
     h('div', { class: 'cat-icon', html: adv.icon }),
-    h('div', { class: 'adv-home-text' }, h('div', { class: 'cat-title' }, 'Aventure'), h('div', { class: 'cat-sub' }, `${adv.title} · ${companionName(p)} part en voyage avec toi !`)),
+    h('div', { class: 'adv-home-text' }, h('div', { class: 'cat-title' }, 'Aventure'), h('div', { class: 'cat-sub' }, advStep ? `${adv.title} · ${companionName(p)} part en voyage avec toi !` : `${companionName(p)} adore retourner voir ses amis !`)),
     h('div', { class: 'cat-foot' },
-      h('div', { class: 'cat-level' }, advStep ? `Prochaine étape : ${advStep.name}` : 'Aventure terminée ! 🏆'),
+      h('div', { class: 'cat-level' }, advStep ? `Prochaine étape : ${advStep.name}` : `${ADVENTURES.length} aventures terminées ! 🏆`),
       progressBar(advDone / adv.steps.length, 'Étapes de l’aventure')));
 
   const records = CHRONO_CATEGORIES.map((c) => ({ c, r: bestChrono(p, c.id) })).filter((x) => x.r);
@@ -87,6 +89,13 @@ export function renderHome({ app, navigate, onCleanup }) {
     h('div', { class: 'cat-foot' }, records.length
       ? records.map((x) => h('div', { class: 'cat-level' }, `🏆 ${x.r.best} · ${x.c.title} (niveau ${x.r.level + 1})`))
       : h('div', { class: 'cat-level' }, 'Bats ton propre record ⏱')));
+
+  const recall = bestMemory(p);
+  const memory = h('button', { class: 'cat-card', type: 'button', style: '--c:#2fb98a', onclick: () => navigate('#/memory') },
+    recall ? null : h('span', { class: 'badge' }, 'Nouveau ✨'),
+    h('div', { class: 'cat-icon', html: ICONS.memory }),
+    h('div', {}, h('div', { class: 'cat-title' }, 'Mémoire musicale'), h('div', { class: 'cat-sub' }, 'Rejouer une mélodie qui s’allonge à chaque fois')),
+    h('div', { class: 'cat-foot' }, h('div', { class: 'cat-level' }, recall ? `🏆 ${recall.best} notes · ${recall.level.name}` : 'Jusqu’où iras-tu ?')));
 
   const piano = h('button', { class: 'cat-card', type: 'button', style: '--c:#ff9a62', onclick: () => navigate('#/piano') },
     h('div', { class: 'cat-icon', html: ICONS.piano }),
@@ -100,7 +109,7 @@ export function renderHome({ app, navigate, onCleanup }) {
 
   app.append(topbar,
     h('div', { class: 'home-hero' }, companion, h('div', { class: 'home-hero-side' }, bubble, evolution)),
-    h('div', { class: 'cat-grid' }, adventure, cards, chrono, piano, concert));
+    h('div', { class: 'cat-grid' }, adventure, cards, memory, chrono, piano, concert));
 
   // Palier passé (à l'instant, ou avant que l'évolution existe) : place à la cérémonie !
   if (evolutionPending(p)) {

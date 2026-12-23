@@ -85,7 +85,8 @@ const DARK = 'mystérieux comme la brume';
 const BRIGHT = 'lumineux comme une fête';
 
 const COMPOSE = {
-  type: 'compose', slots: 4, pulse: 0.2,
+  type: 'compose', slots: 4, pulse: 0.2, tonic: 62, preview: 'lyre',
+  start: 'Quelle recette va-t-on inventer ?',
   ask: 'Choisis quatre phrases à verser dans le chaudron. Touche une carte pour l’écouter et l’ajouter.',
   hint: 'Hmm, la potion reste en suspens… Touche la dernière case pour la vider, puis termine par une carte 🏠 qui rentre à la maison, sur le Ré.',
   praise: 'Écoutez ! Le chaudron chante de nouveau ! 🎶',
@@ -121,6 +122,7 @@ export default {
   intro: 'Au village de Clairmousse, un grand chaudron chante toutes les nuits. Mais ce matin… silence ! Sa potion de musique s’est évaporée, et ses cinq sons se sont cachés dans la forêt. {ami} et toi, vous partez les retrouver !',
   outro: 'Le chaudron chante de nouveau, et tout Clairmousse danse ! Tu peux rejouer chaque étape, et inventer une nouvelle recette quand tu veux.',
   bag: 'Dans le chaudron',
+  replayLabel: '🎶 Écouter ma recette',
   reward: { accessory: 'torque', name: 'Torque celte', text: 'Le torque est un collier rigide, souvent en or ou en bronze. Les Celtes le portaient autour du cou. {ami} peut le porter aussi !' },
 
   map: `<svg viewBox="0 0 680 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true">

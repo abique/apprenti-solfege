@@ -5,11 +5,12 @@
 import { parseNote, noteToMidi } from '../music.js';
 import { playInstrument } from '../instruments.js';
 
-/** Écart en demi-tons de chaque degré. ré : dorien ; sol : mixolydien ; do : majeur. */
+/** Écart en demi-tons de chaque degré. ré : dorien ; sol : mixolydien ; do : majeur ; mystere : double harmonique. */
 export const MODES = {
   re: [0, 2, 3, 5, 7, 9, 10],
   sol: [0, 2, 4, 5, 7, 9, 10],
   do: [0, 2, 4, 5, 7, 9, 11],
+  mystere: [0, 1, 4, 5, 7, 8, 11],
 };
 
 function parse(text, toMidi) {
@@ -54,6 +55,12 @@ export function join(...phrases) {
   return out;
 }
 
+/** Fait passer une phrase d'une force à une autre (0 à 1), note après note : crescendo ou decrescendo. */
+export function swell(phrase, from, to) {
+  const span = Math.max(1, phrase.at(-1).at);
+  return Object.assign(phrase.map((n) => ({ ...n, vel: from + ((to - from) * n.at) / span })), { beats: phrase.beats });
+}
+
 /** Répète une phrase jusqu'à remplir `beats` pulsations. */
 export function loop(phrase, beats) {
   return join(...Array.from({ length: Math.max(1, Math.round(beats / phrase.beats)) }, () => phrase));
@@ -61,8 +68,9 @@ export function loop(phrase, beats) {
 
 /**
  * @typedef {{instrument:string, notes:Array, vel?:number}} Part
- * @typedef {{pulse?:number, parts:Part[], drone?:Array<{midis:number[], from?:number, to?:number}>}} Score
- *   pulse : durée d'une pulsation en secondes ; drone : notes tenues (de `from` à `to`, en pulsations).
+ * @typedef {{pulse?:number, parts:Part[], drone?:Array<{midis:number[], from?:number, to?:number}>, echo?:number}} Score
+ *   pulse : durée d'une pulsation en secondes ; drone : notes tenues (de `from` à `to`, en pulsations) ;
+ *   echo : chaque note revient deux fois, plus doucement, après ce nombre de pulsations.
  */
 export function scoreBeats(score) {
   return Math.max(0, ...score.parts.map((p) => p.notes.beats), ...(score.drone || []).map((d) => d.to || 0));
@@ -78,7 +86,12 @@ export function playScore(score, { delay = 0 } = {}) {
     for (const midi of d.midis) playInstrument('bourdon', midi, { delay: delay + from * pulse, dur: (to - from) * pulse, vel: d.vel ?? 0.8 });
   }
   for (const p of score.parts) {
-    for (const n of p.notes) playInstrument(p.instrument, n.midi, { delay: delay + n.at * pulse, dur: n.len * pulse * 0.95, vel: (p.vel ?? 0.75) * (n.vel ?? 1) });
+    for (const n of p.notes) {
+      const vel = (p.vel ?? 0.75) * (n.vel ?? 1);
+      for (const [i, k] of (score.echo ? [1, 0.38, 0.15] : [1]).entries()) {
+        playInstrument(p.instrument, n.midi, { delay: delay + (n.at + i * (score.echo || 0)) * pulse, dur: n.len * pulse * 0.95, vel: vel * k });
+      }
+    }
   }
   return delay + beats * pulse;
 }

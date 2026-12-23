@@ -1,27 +1,27 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { detectPitch } from '../js/pitch.js';
-import { freqOfMidi, midiOfFreq } from '../js/music.js';
-import { pluckSamples } from '../js/instruments.js';
+import { freqOfMidi, midiOfFreq, midiToFlat, noteName, noteToMidi } from '../js/music.js';
+import { pluckSamples, STRINGS } from '../js/instruments.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { INSTRUMENTS } from '../js/instruments.js';
-import { tune, modeTune, hits, join, loop, scoreBeats } from '../js/adventures/score.js';
+import { tune, modeTune, hits, join, loop, scoreBeats, swell } from '../js/adventures/score.js';
 import { ADVENTURES, adventureState, canEnter, completeStep, currentStep, isAdventureDone } from '../js/adventures/index.js';
-import { CHALLENGES, judgeTaps, randomPhrase, recipeScore } from '../js/adventures/challenges.js';
+import { CHALLENGES, judgeTaps, randomPhrase, recipeScore, signLine } from '../js/adventures/challenges.js';
 import { CATEGORIES } from '../js/exercises/index.js';
 import { ACCESSORIES, creatureSVG } from '../js/avatars.js';
 import { makeProfile } from '../js/storage.js';
 
-test('lyre : chaque corde sonne juste (à 8 centièmes de demi-ton près)', () => {
-  for (const sr of [44100, 48000]) {
+test('lyre, harpe et luth : chaque corde sonne juste (à 8 centièmes de demi-ton près)', () => {
+  for (const [name, string] of Object.entries(STRINGS)) for (const sr of [44100, 48000]) {
     for (let midi = 48; midi <= 79; midi++) {
-      const s = pluckSamples(sr, midi);
+      const s = pluckSamples(sr, midi, string);
       const start = Math.floor(sr * 0.25);
       const r = detectPitch(s.subarray(start, start + 4096), sr, { minRms: 0.0005 });
-      assert.ok(r, `pas de hauteur trouvée pour ${midi}`);
+      assert.ok(r, `${name} : pas de hauteur trouvée pour ${midi}`);
       const f = typeof r === 'number' ? r : r.freq;
       const cents = 100 * (midiOfFreq(f) - midi);
-      assert.ok(Math.abs(cents) < 8, `corde ${midi} à ${sr} Hz : ${cents.toFixed(1)} cents (${f.toFixed(1)} au lieu de ${freqOfMidi(midi).toFixed(1)})`);
+      assert.ok(Math.abs(cents) < 8, `${name}, corde ${midi} à ${sr} Hz : ${cents.toFixed(1)} cents (${f.toFixed(1)} au lieu de ${freqOfMidi(midi).toFixed(1)})`);
     }
   }
 });
@@ -38,6 +38,33 @@ test('partitions d’aventure : notes, modes, percussions', () => {
   assert.equal(loop(d, 12).beats, 12);
   assert.equal(scoreBeats({ parts: [{ instrument: 'lyre', notes: t }], drone: [{ midis: [50], to: 9 }] }), 9);
   assert.throws(() => tune('H4'));
+  const louder = swell(t, 0.2, 1);
+  assert.deepEqual([louder[0].vel, louder.at(-1).vel, louder.beats], [0.2, 1, 7]);
+});
+
+test('gamme mystérieuse : deux notes baissées, écrites avec des bémols', () => {
+  const scale = modeTune('mystere', 60, '1 2 3 4 5 6 7 8').map((n) => n.midi);
+  assert.deepEqual(scale.map((m) => noteName(midiToFlat(m))), ['Do', 'Ré♭', 'Mi', 'Fa', 'Sol', 'La♭', 'Si', 'Do']);
+  for (let m = 48; m < 84; m++) assert.equal(noteToMidi(midiToFlat(m)), m);
+});
+
+test('signes : toujours un animal pour montrer le sens, jamais deux fois le même signe de suite', () => {
+  for (const adv of ADVENTURES) for (const { challenge: c } of adv.steps) {
+    if (c.type !== 'signs') continue;
+    [0, 1, 2].forEach((level) => {
+      const known = c.signs.slice(0, c.count[level]);
+      assert.equal(new Set(known.map((s) => s.midi)).size, known.length, 'une note par signe');
+      assert.ok(known.some((s) => s.animal));
+      const { lengths, reversed } = c.lines[level];
+      assert.equal(lengths.length, reversed.length);
+      for (const n of lengths) for (let k = 0; k < 100; k++) {
+        const line = signLine(known, n);
+        assert.equal(line.length, n);
+        assert.ok(line.some((s) => s.animal));
+        line.forEach((s, i) => assert.ok(s && s !== line[i - 1]));
+      }
+    });
+  }
 });
 
 test('rythme : on juge la régularité, pas le retard du matériel', () => {
@@ -129,13 +156,17 @@ test('aventures : chaque étape est complète et jouable à tous les niveaux', (
           (c.compare?.(level) || []).forEach((x) => checkScore(x.score, where));
         }
         if (c.type === 'echo') assert.ok(c.pads[level].length >= 3 && c.lengths[level].length);
-        if (c.type === 'rhythm') c.patterns[level].forEach((x) => assert.match(x.hits, /^X[Xx-]{5}$/, `${where} : ${x.name}`));
+        if (c.type === 'rhythm') {
+          assert.equal((c.bar ?? 6) % (c.group ?? 3), 0);
+          c.patterns[level].forEach((x) => assert.match(x.hits, new RegExp(`^X[Xx-]{${(c.bar ?? 6) - 1}}$`), `${where} : ${x.name}`));
+        }
       }
       if (c.type === 'exercise') assert.ok(CATEGORIES.some((x) => x.id === c.category) && INSTRUMENTS[c.instrument]);
       if (c.type === 'compose') {
         assert.equal(new Set(c.cards.map((x) => x.notes.beats)).size, 1, `${where} : phrases de même longueur`);
-        // Une carte « maison » finit sur Ré ; les autres, jamais.
-        c.cards.forEach((x) => assert.equal(x.notes.at(-1).midi % 12 === 2, !!x.home, `${where} : ${x.name}`));
+        // Une carte « maison » finit sur la tonique ; les autres, jamais.
+        c.cards.forEach((x) => assert.equal(x.notes.at(-1).midi % 12 === c.tonic % 12, !!x.home, `${where} : ${x.name}`));
+        assert.ok(c.cards.filter((x) => x.home).length >= 2 && INSTRUMENTS[c.preview] && adv.replayLabel);
         checkScore(recipeScore(c, c.cards.slice(0, c.slots).map((x) => x.id)), where);
         assert.equal(recipeScore(c, undefined), null);
       }

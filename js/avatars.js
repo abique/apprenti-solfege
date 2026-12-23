@@ -32,6 +32,7 @@ export const ACCESSORIES = [
   { id: 'halo', name: 'Arc-en-ciel', need: 450 },
   // Tenues gagnées en terminant une aventure (voir js/adventures/).
   { id: 'torque', name: 'Torque celte', need: 0, adventure: 'gaule' },
+  { id: 'nemes', name: 'Némès', need: 0, adventure: 'egypte' },
 ];
 
 function mix(hex, amt) {
@@ -163,6 +164,19 @@ function accessory(id) {
         + `<path d="${half}" stroke="#ffcf3f" stroke-width="4.6"/><path d="${mirror(half)}" stroke="#ffcf3f" stroke-width="4.6"/>`
         + `<path d="${half}" stroke="#a87400" stroke-width="4.6" stroke-dasharray="1 5"/><path d="${mirror(half)}" stroke="#a87400" stroke-width="4.6" stroke-dasharray="1 5"/></g>`
         + `<circle cx="48" cy="101" r="4.8" fill="#ffdf70" stroke="#a87400" stroke-width="1.6"/><circle cx="72" cy="101" r="4.8" fill="#ffdf70" stroke="#a87400" stroke-width="1.6"/>`;
+    }
+    case 'nemes': {
+      // Coiffe rayée : le tissu couvre le haut de la tête et retombe de chaque côté du visage.
+      const gold = '#ffcf3f';
+      const edge = '#a87400';
+      const flap = 'M 27 49 Q 14 58 8 76 L 6 98 L 27 98 Q 24 74 34 54 Z';
+      const stripes = 'M 15 65 L 28 67 M 10 76 L 26 78 M 8.5 86 L 26 87';
+      return `<g stroke-linejoin="round" stroke-linecap="round"><path d="${flap}" fill="${gold}" stroke="${edge}" stroke-width="2"/><path d="${mirror(flap)}" fill="${gold}" stroke="${edge}" stroke-width="2"/>`
+        + `<path d="${stripes}" stroke="#2f7fc0" stroke-width="4.5"/><path d="${mirror(stripes)}" stroke="#2f7fc0" stroke-width="4.5"/>`
+        + `<path d="M 22 56 Q 24 20 60 20 Q 96 20 98 56 Q 60 38 22 56 Z" fill="${gold}" stroke="${edge}" stroke-width="2"/>`
+        + `<path d="M 32 32 Q 28 40 28 50 M 44 24 Q 40 34 40 45 M 76 24 Q 80 34 80 45 M 88 32 Q 92 40 92 50" fill="none" stroke="#2f7fc0" stroke-width="4.5"/>`
+        + `<path d="M 23 55 Q 60 37 97 55" fill="none" stroke="${edge}" stroke-width="7"/><path d="M 23 55 Q 60 37 97 55" fill="none" stroke="#ffe28a" stroke-width="4"/>`
+        + `<circle cx="60" cy="38" r="6" fill="#e8604f" stroke="${edge}" stroke-width="1.8"/><circle cx="58" cy="36" r="1.8" fill="#fff" opacity=".8"/></g>`;
     }
     default:
       return '';
@@ -297,12 +311,12 @@ function powerChords(t, my) {
 /**
  * SVG d'une créature.
  * @param {string|object} id identifiant d'un compagnon, ou description d'un personnage d'aventure :
- *   mêmes champs que CREATURES, plus back / extra / front (dessins derrière, sur le corps et devant).
+ *   mêmes champs que CREATURES, plus back / extra / front (dessins derrière, sur le corps et devant) et wears (sa tenue).
  * @param {{mood?:string, accessory?:string, size?:number|string, cls?:string, stage?:number|null, powers?:Object<string,number>}} opts
  *   stage : 0 à 3 (Bébé → Maestro), ou null pour le dessin d'origine ;
  *   powers : { reading, listening, singing, intervals, chords } → médaille de 0 à 5.
  */
-export function creatureSVG(id, { mood = 'idle', accessory: acc = 'none', size = 120, cls = '', stage = null, powers = null } = {}) {
+export function creatureSVG(id, { mood = 'idle', accessory: acc = (typeof id === 'object' && id.wears) || 'none', size = 120, cls = '', stage = null, powers = null } = {}) {
   const c = typeof id === 'object' ? id : CREATURE_BY_ID[id] || CREATURES[0];
   const line = mix(c.body === '#ffffff' ? '#d8d4e6' : c.body, -0.38);
   const frog = c.ears === 'frog';
@@ -355,6 +369,8 @@ export function creatureSVG(id, { mood = 'idle', accessory: acc = 'none', size =
   if (c.front) parts.push(c.front);
   // Lunettes et collier suivent le visage et le ventre, qui ne montent pas ; les autres tenues suivent la tête.
   parts.push(acc === 'glasses' || acc === 'torque' ? accessory(acc) : up(accessory(acc)));
+  // Les yeux de la grenouille sont en haut de la tête : ils dépassent de la coiffe.
+  if (frog && acc === 'nemes') parts.push(up([40, 80].map((x) => `<circle cx="${x}" cy="40" r="15" fill="${c.body}" stroke="${line}" stroke-width="2.4"/>`).join('') + eyesSvg));
 
   let inner = parts.join('');
   // Plus il évolue, plus il est grand (on agrandit depuis les pieds).

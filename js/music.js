@@ -45,6 +45,12 @@ export function midiToNote(midi) {
   return { step, alter, octave: Math.floor(midi / 12) - 1 };
 }
 
+/** Comme midiToNote, mais les touches noires s'écrivent avec un bémol (Ré♭ plutôt que Do♯). */
+export function midiToFlat(midi) {
+  const n = midiToNote(midi);
+  return n.alter ? { ...midiToNote(midi + 1), alter: -1 } : n;
+}
+
 export function pitchClass(midi) {
   return ((Math.round(midi) % 12) + 12) % 12;
 }

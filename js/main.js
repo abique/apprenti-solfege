@@ -18,6 +18,8 @@ import { renderAdventures, renderAdventureMap, renderAdventureStep } from './scr
 import { ADVENTURE_BY_ID, canEnter } from './adventures/index.js';
 import { renderCompanion } from './screens/companion.js';
 import { renderChronoSetup, CHRONO_CATEGORIES } from './screens/chrono.js';
+import { renderMemorySetup, runMemory } from './screens/memory.js';
+import { MEMORY_LEVELS, isUnlocked } from './memory.js';
 import { CATEGORIES } from './exercises/index.js';
 
 const app = document.getElementById('app');
@@ -42,7 +44,7 @@ function render() {
   const ctx = { app, navigate, onCleanup: (fn) => cleanups.push(fn) };
 
   if (!store.state.profiles.length && route !== 'new') return navigate('#/new');
-  if (['home', 'play', 'chrono', 'piano', 'settings', 'progress', 'edit', 'companion', 'library', 'piece', 'midi', 'adventure'].includes(route) && !profile) return navigate('#/profiles');
+  if (['home', 'play', 'chrono', 'piano', 'settings', 'progress', 'edit', 'companion', 'library', 'piece', 'midi', 'adventure', 'memory'].includes(route) && !profile) return navigate('#/profiles');
 
   try {
     switch (route) {
@@ -82,6 +84,12 @@ function render() {
         if (cat && arg2 && Number.isInteger(level) && level >= 0 && level <= unlockedLevels(profile, cat)) return runChrono(ctx, cat, level);
         if (cat && arg2) return navigate(`#/chrono/${cat.id}`);
         return renderChronoSetup(ctx, arg);
+      }
+      case 'memory': {
+        // #/memory : choix du niveau ; #/memory/<niveau> : partie.
+        if (!arg) return renderMemorySetup(ctx);
+        const level = MEMORY_LEVELS.find((l) => l.id === arg);
+        return level && isUnlocked(profile, level) ? runMemory(ctx, level) : navigate('#/memory');
       }
       default: return navigate(profile ? '#/home' : '#/profiles');
     }

@@ -1,5 +1,8 @@
 // Petits utilitaires d'interface : création d'éléments, modales, confettis, médailles…
 
+/** Typographie française : une espace insécable avant « ! ? : ; » et dans les guillemets, pour qu'aucun signe ne reste seul à la ligne. */
+export const fr = (s) => String(s).replace(/ (?=[!?:;»])/g, '\u00a0').replace(/« /g, '«\u00a0');
+
 export function h(tag, props = {}, ...children) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -13,7 +16,7 @@ export function h(tag, props = {}, ...children) {
   }
   for (const c of children.flat(Infinity)) {
     if (c == null || c === false) continue;
-    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    el.append(c instanceof Node ? c : document.createTextNode(fr(c)));
   }
   return el;
 }

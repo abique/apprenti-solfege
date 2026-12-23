@@ -9,8 +9,9 @@ import { CHALLENGES, notePads, recipeScore } from '../adventures/challenges.js';
 import { playScore } from '../adventures/score.js';
 import { startAmbience } from '../ambience.js';
 import { companionName, companionSVG } from '../companion.js';
+import { memoryGifts } from '../memory.js';
 import { setInstrument, sfxBad, sfxGood, sfxLevelUp, sfxPop, stopMusic } from '../audio.js';
-import { h, pick, animate, confetti, progressBar, iconButton, BACK_ICON } from '../ui.js';
+import { h, fr, pick, animate, confetti, progressBar, iconButton, BACK_ICON } from '../ui.js';
 
 const PHASES = [['story', 'Rencontre'], ['discover', 'Découverte'], ['challenge', 'Défi'], ['souvenir', 'Souvenir']];
 const GOOD = ['Bravo !', 'Super !', 'Oui !', 'すごい！ Sugoi !', 'Parfait !', 'Génial !', 'やったね！ Yatta !'];
@@ -57,7 +58,7 @@ export function renderAdventures({ app, navigate }) {
   const cards = ADVENTURES.map((adv) => {
     const n = adventureState(p, adv).done.length;
     return h('button', { class: 'cat-card adv-card', type: 'button', style: `--c:${adv.color}`, onclick: () => navigate(`#/adventure/${adv.id}`) },
-      h('div', { class: 'adv-card-art', html: adv.map }),
+      h('div', { class: `adv-card-art${n === adv.steps.length ? ' finished' : ''}`, html: adv.map }),
       h('div', { class: 'cat-title' }, adv.title),
       h('div', { class: 'cat-sub' }, adv.subtitle),
       h('div', { class: 'cat-foot' },
@@ -134,7 +135,7 @@ export function renderAdventureMap({ app, navigate, onCleanup }, adv) {
     h('section', { class: 'card adv-bag' },
       h('h2', {}, adv.bag),
       h('div', { class: 'souvenirs' }, souvenirs),
-      recipe ? h('button', { class: 'btn', type: 'button', onclick: () => { stopMusic(); playScore(recipe); } }, '🎶 Écouter ma recette') : null));
+      recipe ? h('button', { class: 'btn', type: 'button', onclick: () => { stopMusic(); playScore(recipe); } }, adv.replayLabel) : null));
 
   // Le compagnon marche depuis la dernière étape visitée jusqu'à la suivante.
   moveToken(lastSpot.get(spotKey(adv)) || selected);
@@ -275,7 +276,7 @@ export function renderAdventureStep({ app, navigate, onCleanup }, adv, step) {
       droneBtn.classList.replace('on', 'ghost');
       droneBtn.setAttribute('aria-pressed', 'false');
     }
-    const pads = d.pads && notePads({ instrument: d.pads.instrument, midis: d.pads.midis, secondary: p.settings.secondary || 'en' });
+    const pads = d.pads && notePads({ instrument: d.pads.instrument, midis: d.pads.midis, flats: d.pads.flats, secondary: p.settings.secondary || 'en' });
     main.append(
       h('section', { class: 'card adv-lesson' },
         h('div', { class: 'adv-lesson-who', html: creatureSVG(who, { mood: 'happy', size: '100%' }) }),
@@ -298,10 +299,10 @@ export function renderAdventureStep({ app, navigate, onCleanup }, adv, step) {
       face.className = 'mascot-svg';
       if (anim) animate(face, `anim-${anim}`); else if (mood === 'idle') face.classList.add('idle-bob');
     };
-    const say = (s) => { bubble.textContent = text(s); animate(bubble, 'pop'); };
+    const say = (s) => { bubble.textContent = fr(text(s)); animate(bubble, 'pop'); };
     main.append(h('div', { class: 'ex-main' }, h('div', { class: 'ex-mascot' }, bubble, face), h('div', { class: 'ex-play' }, dots, panel)));
     setMood();
-    say(spec.type === 'compose' ? 'Quelle recette va-t-on inventer ?' : 'On y va ensemble !');
+    say(spec.start || 'On y va ensemble !');
 
     // L'état de l'aventure est rangé dans le profil : un défi peut y garder quelque chose (la recette).
     const state = adventureState(p, adv);
@@ -341,6 +342,7 @@ export function renderAdventureStep({ app, navigate, onCleanup }, adv, step) {
     const reward = finished && adv.reward;
     const outfit = reward && ACCESSORIES.find((a) => a.id === reward.accessory);
     const nextStep = currentStep(p, adv);
+    const gifts = memoryGifts(adv.id, step.id);
     main.append(sceneBox(),
       h('section', { class: 'card adv-award' },
         h('p', { class: 'adv-win' }, h('strong', {}, `${who.name} : `), `« ${text(step.win)} »`),
@@ -348,6 +350,7 @@ export function renderAdventureStep({ app, navigate, onCleanup }, adv, step) {
         h('h2', {}, first ? `Tu as gagné : ${step.souvenir.name.charAt(0).toLowerCase()}${step.souvenir.name.slice(1)} !` : step.souvenir.name),
         h('p', {}, step.souvenir.text),
         bonus ? h('span', { class: 'chip notes' }, `+${bonus} ♪`) : null,
+        first && gifts.length ? h('p', { class: 'muted' }, `🎁 Nouveau dans la Mémoire musicale : ${gifts.join(', ')}`) : null,
         outfit ? h('div', { class: 'adv-reward' },
           h('div', { class: 'mascot-svg', html: companionSVG(p, { accessory: outfit.id, mood: 'happy', size: '100%' }) }),
           h('div', {}, h('h3', {}, `Nouvelle tenue : ${reward.name}`), h('p', {}, text(reward.text)),

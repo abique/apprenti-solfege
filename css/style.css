@@ -862,8 +862,9 @@ input[type="range"] { accent-color: var(--lav); width: min(320px, 100%); height:
 
 .adv-intro { margin: 0; padding: 14px 18px; font-weight: 700; }
 .adv-map { position: relative; width: min(100%, max(520px, (100dvh - 410px) * 2)); margin: 0 auto; border-radius: var(--radius); box-shadow: var(--shadow); }
-/* Le chaudron reste vide tant que l'aventure n'est pas terminée. */
-.adv-map:not(.finished) .brew { display: none; }
+/* La carte change quand l'aventure est terminée : le chaudron se remplit, la nuit devient le jour… */
+.adv-map:not(.finished) .brew, :not(.finished) > .adv-map-art .map-after, .adv-card-art:not(.finished) .map-after,
+.finished .map-before { display: none; }
 .adv-map-art { border-radius: var(--radius); overflow: hidden; line-height: 0; }
 .adv-map-art svg { width: 100%; height: auto; }
 .adv-node {
@@ -924,7 +925,7 @@ input[type="range"] { accent-color: var(--lav); width: min(320px, 100%); height:
 .adv-demos { justify-content: flex-start; }
 .btn.ghost.playing { background: color-mix(in srgb, var(--c) 20%, white); }
 .adv-try { padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.adv-ask { margin: 0; font-weight: 800; font-size: 1.12rem; text-align: center; }
+.adv-ask { margin: 0; font-weight: 800; font-size: 1.12rem; text-align: center; text-wrap: balance; }
 .adv-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; }
 .adv-fact { padding: 14px 18px; background: #f3fbf4; }
 .adv-fact.legend { background: #f8f3ff; }
@@ -950,17 +951,55 @@ input[type="range"] { accent-color: var(--lav); width: min(320px, 100%); height:
   height: var(--len); border-bottom: 12px solid #d18e45;
   background: linear-gradient(var(--c), var(--c)) center / calc(8px - var(--i) * 0.8px) 100% no-repeat;
 }
+/* Harpe : les cordes descendent d'un bois incliné vers la caisse, de plus en plus courtes. */
+.pads-harpe { gap: 0; align-items: flex-end; }
+.pads-harpe .pad { justify-content: flex-end; --step: calc(var(--len) * 0.55 / var(--n)); }
+.pads-harpe .pad::before {
+  content: ''; position: relative; z-index: 1; width: 100%; height: calc(var(--step) + 12px); margin-bottom: calc(var(--step) / -2 - 6px);
+  background: #a5672c; clip-path: polygon(0 0, 100% var(--step), 100% 100%, 0 12px);
+}
+.pads-harpe .pad-body {
+  height: calc(var(--len) - var(--i) * var(--step)); border-bottom: 14px solid #d18e45;
+  background: linear-gradient(var(--c), var(--c)) center / calc(8px - var(--i) * 0.7px) 100% no-repeat;
+}
+.pads-harpe .pad:first-of-type .pad-body { border-bottom-left-radius: 14px; }
+.pads-harpe .pad:last-of-type .pad-body { border-bottom-right-radius: 14px; }
+/* Touches de piano (Mémoire musicale) */
+.pads-piano .pad-body {
+  height: var(--len); border-radius: 6px 6px 14px 14px; border: 2px solid #cfc7e4;
+  background: linear-gradient(var(--c), var(--c)) bottom / 100% 34% no-repeat, #fff;
+}
+.memory .ex-main { align-content: start; }
+.memory-lives { letter-spacing: 2px; }
+.memory-sound { padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+.memory-sound h2 { font-size: 1.2rem; }
+.memory-sounds { display: flex; flex-wrap: wrap; gap: 10px; }
+.memory-sounds .locked { opacity: 0.75; }
+/* Luth : une seule corde sur un long manche. Plus le saut entre deux notes est grand, plus la case est large. */
+.pads-luth { gap: 0; width: min(100%, 620px); }
+.pads-luth .pad { flex: var(--w) 1 0; max-width: none; }
+.pads-luth .pad-body {
+  height: 104px; border-right: 5px solid #ffcf3f;
+  background:
+    radial-gradient(circle at 50% 50%, var(--c) 0 13px, #fff 13px 16px, transparent 16.5px),
+    linear-gradient(#fff6e0, #fff6e0) center / 100% 4px no-repeat,
+    linear-gradient(#b87a45, #8f5a2e);
+}
+.pads-luth .pad:first-of-type .pad-body { border-radius: 14px 0 0 14px; }
+.pads-luth .pad:last-of-type .pad-body { border-radius: 0 14px 14px 0; }
 .pad:active .pad-body { filter: brightness(1.08); }
 .pad.lit .pad-body { animation: padLit 0.45s ease-out; }
 @keyframes padLit { 0% { filter: brightness(1.35) saturate(1.4); transform: translateX(-2px); } 25% { transform: translateX(2px); } 50% { transform: translateX(-1px); } 100% { filter: none; transform: none; } }
 
-.echo-trail { display: flex; gap: 10px; min-height: 22px; }
+.echo-trail { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; min-height: 22px; }
 .echo-trail span { width: 20px; height: 20px; border-radius: 50%; border: 3px solid #ddd4ee; background: #fff; }
 .echo-trail span.on { background: var(--c); border-color: var(--c); }
 
-/* Rythme en deux groupes de trois */
+/* Rythme : une mesure rangée en petits groupes */
 .beats { display: flex; gap: clamp(14px, 4vw, 34px); }
 .beats > div { display: flex; gap: clamp(6px, 1.6vw, 12px); align-items: center; padding: 8px 12px; border-radius: 999px; background: #f6f1fb; }
+.beats.long { gap: clamp(5px, 2vw, 18px); }
+.beats.long > div { padding: 7px clamp(5px, 1.4vw, 12px); }
 .beat { width: clamp(24px, 6.4vw, 40px); aspect-ratio: 1; border-radius: 50%; border: 3px solid #d5cbe8; background: #fff; }
 .beat.on { background: color-mix(in srgb, var(--c) 60%, white); border-color: var(--c); }
 .beat.on.strong { background: var(--c); }
@@ -970,10 +1009,27 @@ input[type="range"] { accent-color: var(--lav); width: min(320px, 100%); height:
   font-size: 4rem; line-height: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   box-shadow: 0 7px 0 color-mix(in srgb, var(--c) 45%, white); touch-action: none; user-select: none; -webkit-user-select: none;
 }
+.tap-icon svg { width: 92px; height: 92px; display: block; }
 .tap-pad small { font-size: 0.95rem; font-weight: 800; }
 .tap-pad.ready { background: var(--c); color: #fff; }
 .tap-pad.hit { animation: tapHit 0.16s; }
 @keyframes tapHit { 40% { transform: translateY(6px) scale(0.95); } }
+
+/* Signes à déchiffrer */
+.sign svg { width: 100%; height: 100%; display: block; }
+.sign-stone { width: min(100%, 560px); padding: 10px 14px 14px; border-radius: 20px; background: #f3dba8; border: 3px solid #d1a765; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.sign-arrow { min-height: 1.5em; font-weight: 800; color: #7d4d1c; }
+.sign-line { display: flex; justify-content: center; gap: clamp(4px, 1.6vw, 12px); width: 100%; }
+.sign-line .sign { flex: 0 1 72px; min-width: 0; aspect-ratio: 1; padding: 5px; border-radius: 14px; border: 3px solid transparent; }
+.sign-line .sign.on { background: #fff6e0; }
+.sign-line .sign.now { border-color: var(--ink); background: #fff; }
+.sign-line.back { flex-direction: row-reverse; }
+.sign-line.back .sign svg { transform: scaleX(-1); }
+.sign-code { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.sign-chip { display: grid; grid-template-columns: 38px auto; column-gap: 8px; align-items: center; padding: 5px 12px 5px 7px; border-radius: 14px; border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 14%, white); font-weight: 800; }
+.sign-chip .sign { grid-row: span 2; width: 38px; height: 38px; }
+.sign-chip strong { line-height: 1.1; align-self: end; }
+.sign-chip small { color: var(--ink-soft); line-height: 1; align-self: start; }
 
 /* Composition */
 .slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%; }
@@ -981,6 +1037,16 @@ input[type="range"] { accent-color: var(--lav); width: min(320px, 100%); height:
 .slot.full { border-style: solid; background: color-mix(in srgb, var(--c) 22%, white); }
 .slot small { font-size: 0.78rem; line-height: 1.15; color: var(--ink-soft); font-weight: 700; }
 .slot.now { transform: translateY(-5px); box-shadow: 0 6px 0 color-mix(in srgb, var(--c) 55%, white); }
+/* Morceau en pyramide : plus la phrase est haute, plus sa marche monte. */
+.slots.stepped { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); align-items: end; gap: 5px; }
+.slots.stepped .slot { min-height: calc(76px + var(--s) * 38px); border-radius: 12px 12px 6px 6px; overflow-wrap: anywhere; }
+.slot.repeat { opacity: 0.72; }
+@media (max-width: 480px) {
+  .slots.stepped { gap: 3px; }
+  .slots.stepped .slot { padding: 6px 1px; border-width: 2px; overflow-wrap: normal; }
+  .slots.stepped .slot strong { font-size: 0.8rem; }
+  .slots.stepped .slot small { font-size: 0.66rem; }
+}
 .phrase-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 520px) { .phrase-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .phrase-cards .answer-label { font-size: 1.2rem; }

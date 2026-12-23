@@ -7,17 +7,24 @@ import { CATEGORIES } from '../exercises/index.js';
 import { getTrack, recordPractice } from '../adaptive.js';
 import { getCtx, setInstrument, stopMusic } from '../audio.js';
 import { INSTRUMENTS, playInstrument } from '../instruments.js';
-import { midiToNote, noteName, noteSubName, STEP_COLORS } from '../music.js';
-import { h, shuffle, answerButton, animate, confetti } from '../ui.js';
+import { midiToFlat, midiToNote, noteName, noteSubName, STEP_COLORS } from '../music.js';
+import { h, fr, shuffle, answerButton, animate, confetti } from '../ui.js';
 import { playScore } from './score.js';
 
-/** Rangée de notes à toucher : tuyaux de flûte ou cordes de lyre. */
-export function notePads({ instrument, midis, secondary, onPress }) {
+const spell = (midi, flats) => (flats ? midiToFlat(midi) : midiToNote(midi));
+
+/**
+ * Rangée de notes à toucher : tuyaux de flûte, cordes de lyre ou de harpe, manche de luth, touches.
+ * flats : écrire les notes altérées avec des bémols (Ré♭ plutôt que Do♯).
+ */
+export function notePads({ instrument, midis, secondary, flats = false, onPress }) {
   const el = h('div', { class: `pads pads-${instrument}` });
   const buttons = midis.map((midi, i) => {
-    const n = midiToNote(midi);
+    const n = spell(midi, flats);
+    // --w : largeur d'une case du manche, d'autant plus large que l'écart avec la note d'avant est grand.
+    const gap = i ? midi - midis[i - 1] : 2;
     const b = h('button', {
-      class: 'pad', type: 'button', style: `--c:${STEP_COLORS[n.step]};--i:${i};--n:${midis.length}`,
+      class: 'pad', type: 'button', style: `--c:${STEP_COLORS[n.step]};--i:${i};--n:${midis.length};--w:${1 + (Math.min(gap, 4) - 1) * 0.4}`,
       onclick: () => { playInstrument(instrument, midi, { dur: 0.5, quiet: true }); flash(i); onPress?.(midi, i); },
     }, h('span', { class: 'pad-body', 'aria-hidden': 'true' }), h('strong', {}, noteName(n)), h('small', {}, noteSubName(n, secondary)));
     el.append(b);
@@ -133,49 +140,54 @@ function exercise(api, spec) {
   ask();
 }
 
-/** Phrase au hasard : de petits pas entre des notes voisines, sans rester sur place. */
+/** Ajoute une note à une phrase : un petit pas vers une note voisine, sans rester sur place. */
+export function growPhrase(midis, phrase, rnd = Math.random) {
+  if (!phrase.length) return [midis[Math.floor(rnd() * Math.min(3, midis.length))]];
+  const i = midis.indexOf(phrase.at(-1));
+  const steps = [-2, -1, -1, 1, 1, 2].filter((s) => midis[i + s] !== undefined);
+  return [...phrase, midis[i + steps[Math.floor(rnd() * steps.length)]]];
+}
+
+/** Phrase au hasard, note après note. */
 export function randomPhrase(midis, length, rnd = Math.random) {
-  let i = Math.floor(rnd() * Math.min(3, midis.length));
-  const out = [midis[i]];
-  while (out.length < length) {
-    const steps = [-2, -1, -1, 1, 1, 2].filter((s) => midis[i + s] !== undefined);
-    i += steps[Math.floor(rnd() * steps.length)];
-    out.push(midis[i]);
-  }
+  let out = [];
+  while (out.length < length) out = growPhrase(midis, out, rnd);
   return out;
 }
 
-/** Écho : réécouter une petite phrase et la rejouer. */
-function echo(api, spec, level) {
-  const midis = spec.pads[level];
-  const lengths = spec.lengths[level];
-  let round = 0;
+/**
+ * Le cœur des jeux d'écho et de mémoire : jouer une phrase, puis attendre qu'on la rejoue sur les pads.
+ * lights : 'first' (seule la première note s'allume pendant l'écoute) ou 'all' (toutes).
+ * onRight / onWrong : phrase rejouée en entier, ou mauvaise note.
+ */
+export function phraseGame({ instrument, midis, secondary, flats = false, later, lights = 'first', beat = () => 0.55, onRight, onWrong }) {
   let phrase = [];
   let pos = 0;
-  let misses = 0;
   let listening = false;
   let timers = []; // réécouter au milieu d'une phrase repart proprement du début
-  const pads = notePads({ instrument: spec.instrument, midis, secondary: api.secondary, onPress: (m) => press(m) });
+  const pads = notePads({ instrument, midis, secondary, flats, onPress: press });
   const trail = h('div', { class: 'echo-trail', 'aria-hidden': 'true' });
   const status = h('p', { class: 'adv-ask', 'aria-live': 'polite' });
 
   function drawTrail() {
-    trail.replaceChildren(...phrase.map((m, i) => h('span', { class: i < pos ? 'on' : '', style: `--c:${STEP_COLORS[midiToNote(m).step]}` })));
+    trail.replaceChildren(...phrase.map((m, i) => h('span', { class: i < pos ? 'on' : '', style: `--c:${STEP_COLORS[spell(m, flats).step]}` })));
+  }
+  function stop() {
+    timers.splice(0).forEach(clearTimeout);
+    listening = false;
   }
   function play(help = false) {
     stopMusic();
-    timers.splice(0).forEach(clearTimeout);
-    listening = false;
+    stop();
     pos = 0;
     drawTrail();
     status.textContent = 'Écoute bien…';
-    const beat = help ? 0.75 : 0.55;
+    const step = help ? 0.75 : beat(phrase.length);
     phrase.forEach((m, i) => {
-      playInstrument(spec.instrument, m, { delay: 0.2 + i * beat, dur: beat * 0.85 });
-      // Première note toujours montrée ; les autres seulement quand on a besoin d'aide.
-      if (help || i === 0) timers.push(api.later(() => pads.flash(midis.indexOf(m)), (0.23 + i * beat) * 1000));
+      playInstrument(instrument, m, { delay: 0.2 + i * step, dur: step * 0.85 });
+      if (help || lights === 'all' || i === 0) timers.push(later(() => pads.flash(midis.indexOf(m)), (0.23 + i * step) * 1000));
     });
-    timers.push(api.later(() => { listening = true; status.textContent = 'À toi !'; }, (0.2 + phrase.length * beat) * 1000));
+    timers.push(later(() => { listening = true; status.textContent = fr('À toi !'); }, (0.2 + phrase.length * step) * 1000));
   }
   function press(m) {
     if (!listening) return;
@@ -184,32 +196,150 @@ function echo(api, spec, level) {
       drawTrail();
       if (pos < phrase.length) return;
       listening = false;
+      status.textContent = '✨';
+      onRight();
+    } else {
+      listening = false;
+      status.textContent = 'On réécoute…';
+      onWrong();
+    }
+  }
+  return {
+    pads, trail, status, stop,
+    start(next) { phrase = next; play(); },
+    /** Réécouter, sauf si la phrase vient d'être réussie. */
+    replay(help = false) { if (pos < phrase.length) play(help); },
+    again(help, ms) { timers.push(later(() => play(help), ms)); },
+  };
+}
+
+/** Écho : réécouter une petite phrase et la rejouer. */
+function echo(api, spec, level) {
+  const midis = spec.pads[level];
+  const lengths = spec.lengths[level];
+  let round = 0;
+  let misses = 0;
+  let last = '';
+  const game = phraseGame({
+    instrument: spec.instrument, midis, flats: spec.flats, secondary: api.secondary, later: api.later,
+    onRight() {
       round++;
       misses = 0;
-      status.textContent = '✨';
       api.progress(round, lengths.length);
       api.good();
       api.later(() => (round >= lengths.length ? api.done() : start()), 1500);
-    } else {
-      listening = false;
+    },
+    // Première note toujours montrée ; les autres seulement quand on a besoin d'aide.
+    onWrong() {
       misses++;
-      status.textContent = 'On réécoute…';
       api.bad(misses > 1 ? 'Regarde les notes qui s’allument, puis rejoue-les.' : spec.hint);
-      timers.push(api.later(() => play(misses > 1), 1300));
-    }
-  }
+      game.again(misses > 1, 1300);
+    },
+  });
   function start() {
     let next;
-    do next = randomPhrase(midis, lengths[round]); while (next.join() === phrase.join());
-    phrase = next;
-    play();
+    do next = randomPhrase(midis, lengths[round]); while (next.join() === last);
+    last = next.join();
+    game.start(next);
   }
+  const replay = () => game.replay(misses > 1);
   api.panel.replaceChildren(
-    h('div', { class: 'ex-stage card' }, status, trail, pads.el),
-    h('div', { class: 'ex-tools' }, h('button', { class: 'btn ghost', type: 'button', onclick: () => { if (pos < phrase.length) play(misses > 1); } }, '🔁 Réécouter')));
-  api.key(' ', () => { if (pos < phrase.length) play(misses > 1); });
+    h('div', { class: 'ex-stage card' }, game.status, game.trail, game.pads.el),
+    h('div', { class: 'ex-tools' }, h('button', { class: 'btn ghost', type: 'button', onclick: replay }, '🔁 Réécouter')));
+  api.key(' ', replay);
   api.progress(0, lengths.length);
   api.later(start, 600);
+}
+
+/** Ligne de signes au hasard : pas deux fois le même de suite, et au moins un animal (il montre le sens de lecture). */
+export function signLine(signs, length, rnd = Math.random) {
+  const line = [];
+  while (line.length < length) {
+    const s = signs[Math.floor(rnd() * signs.length)];
+    if (s !== line.at(-1)) line.push(s);
+  }
+  if (!line.some((s) => s.animal)) {
+    const i = Math.floor(rnd() * length);
+    const fits = signs.filter((s) => s.animal && s !== line[i - 1] && s !== line[i + 1]);
+    line[i] = fits[Math.floor(rnd() * fits.length)];
+  }
+  return line;
+}
+
+/** Signes : déchiffrer une ligne de dessins avec la tablette du code, et jouer la mélodie cachée. */
+function signs(api, spec, level) {
+  const known = spec.signs.slice(0, spec.count[level]);
+  const midis = known.map((s) => s.midi).sort((a, b) => a - b);
+  const { lengths, reversed } = spec.lines[level];
+  let round = 0;
+  let line = [];
+  let cells = [];
+  let pos = 0;
+  let misses = 0;
+  let busy = true;
+
+  const pads = notePads({ instrument: spec.instrument, midis, secondary: api.secondary, onPress: press });
+  const status = h('p', { class: 'adv-ask', 'aria-live': 'polite' });
+  const arrow = h('div', { class: 'sign-arrow', 'aria-hidden': 'true' });
+  const row = h('div', { class: 'sign-line' });
+  const chips = known.map((s) => {
+    const n = midiToNote(s.midi);
+    return h('div', { class: 'sign-chip', style: `--c:${STEP_COLORS[n.step]}`, title: s.name }, h('span', { class: 'sign', html: s.svg }), h('strong', {}, noteName(n)), h('small', {}, noteSubName(n, api.secondary)));
+  });
+  const back = () => reversed[round];
+
+  function showWay() { arrow.textContent = back() ? '⬅ on lit par ici' : 'on lit par ici ➡'; }
+  function mark(i) { cells.forEach((c, k) => { c.classList.toggle('on', k < pos); c.classList.toggle('now', k === i); }); }
+  function start() {
+    line = signLine(known, lengths[round]);
+    cells = line.map((s) => h('span', { class: 'sign', html: s.svg, title: s.name }));
+    // Quand on lit de droite à gauche, toute la ligne se retourne, dessins compris.
+    row.className = `sign-line${back() ? ' back' : ''}`;
+    row.replaceChildren(...cells);
+    pos = 0;
+    misses = 0;
+    busy = false;
+    arrow.textContent = '';
+    if (round === 0) showWay();
+    status.textContent = fr(round === 0 ? 'Cherche chaque signe sur la tablette, puis joue sa note.' : 'De quel côté regardent les animaux ? C’est là qu’on commence !');
+  }
+  function press(m) {
+    if (busy) return;
+    if (m === line[pos].midi) {
+      pos++;
+      misses = 0;
+      mark(-1);
+      if (pos === line.length) solved();
+      return;
+    }
+    misses++;
+    const wrongWay = pos === 0 && m === line.at(-1).midi;
+    api.bad(wrongWay ? 'Regarde les animaux : on commence du côté où ils regardent.' : misses > 1 ? 'Je t’aide : cherche le signe entouré sur la tablette.' : spec.hint);
+    if (wrongWay || misses > 1) showWay();
+    if (misses > 1) {
+      mark(pos);
+      animate(chips[known.indexOf(line[pos])], 'pop-in');
+    }
+  }
+  function solved() {
+    busy = true;
+    round++;
+    status.textContent = fr('Écoute la mélodie que tu as déchiffrée !');
+    api.progress(round, lengths.length);
+    api.good();
+    const step = 0.42;
+    line.forEach((s, i) => {
+      playInstrument(spec.instrument, s.midi, { delay: 0.7 + i * step, dur: step });
+      api.later(() => { mark(i); pads.flash(midis.indexOf(s.midi)); }, (0.73 + i * step) * 1000);
+    });
+    api.later(() => (round >= lengths.length ? api.done() : start()), (0.7 + line.length * step) * 1000 + 900);
+  }
+
+  api.panel.replaceChildren(
+    h('div', { class: 'ex-stage card' }, status, h('div', { class: 'sign-stone' }, arrow, row),
+      h('div', { class: 'sign-code', role: 'group', 'aria-label': 'La tablette du code' }, chips), pads.el));
+  api.progress(0, lengths.length);
+  start();
 }
 
 /**
@@ -243,15 +373,18 @@ function rhythm(api, spec, level) {
   const patterns = shuffle(spec.patterns[level]);
   const goal = patterns.length;
   const REPEAT = 2;
+  const bar = spec.bar ?? 6; // pulsations dans une mesure…
+  const group = spec.group ?? 3; // …rangées par petits paquets
   let round = 0;
   let misses = 0;
   let taps = null;
   let origin = 0;
 
-  const cells = Array.from({ length: 6 }, () => h('span', { class: 'beat' }));
-  const track = h('div', { class: 'beats', 'aria-hidden': 'true' }, h('div', {}, cells.slice(0, 3)), h('div', {}, cells.slice(3)));
+  const cells = Array.from({ length: bar }, () => h('span', { class: 'beat' }));
+  const track = h('div', { class: `beats${bar > 6 ? ' long' : ''}`, 'aria-hidden': 'true' },
+    Array.from({ length: bar / group }, (_, g) => h('div', {}, cells.slice(g * group, (g + 1) * group))));
   const status = h('p', { class: 'adv-ask', 'aria-live': 'assertive' });
-  const tapBtn = h('button', { class: 'tap-pad', type: 'button' }, spec.emoji || '🔨', h('small', {}, 'Tape ici'));
+  const tapBtn = h('button', { class: 'tap-pad', type: 'button' }, spec.icon ? h('span', { class: 'tap-icon', html: spec.icon }) : spec.emoji || '🔨', h('small', {}, 'Tape ici'));
   const hit = () => {
     playInstrument(spec.instrument, 45, { quiet: true, kind: 'sfx' });
     animate(tapBtn, 'hit');
@@ -266,14 +399,14 @@ function rhythm(api, spec, level) {
   const onsets = (p) => [...p].flatMap((c, i) => (c === '-' ? [] : [i]));
   function light(count, pulse, fromMs) {
     for (let i = 0; i < count; i++) {
-      api.later(() => cells.forEach((c, k) => c.classList.toggle('now', k === i % 6)), fromMs + i * pulse * 1000);
+      api.later(() => cells.forEach((c, k) => c.classList.toggle('now', k === i % bar)), fromMs + i * pulse * 1000);
     }
     api.later(() => cells.forEach((c) => c.classList.remove('now')), fromMs + count * pulse * 1000);
   }
 
   function show() {
     const { hits: p } = patterns[round];
-    cells.forEach((c, i) => { c.className = `beat${p[i] === '-' ? '' : ' on'}${i % 3 === 0 ? ' strong' : ''}`; });
+    cells.forEach((c, i) => { c.className = `beat${p[i] === '-' ? '' : ' on'}${p[i] === 'X' ? ' strong' : ''}`; });
   }
   function listen() {
     stopMusic();
@@ -281,24 +414,24 @@ function rhythm(api, spec, level) {
     show();
     const p = patterns[round];
     const pulse = pulseLen();
-    status.textContent = `Écoute : « ${p.name} »`;
+    status.textContent = fr(`Écoute : « ${p.name} »`);
     tapBtn.classList.remove('ready');
-    for (let r = 0; r < REPEAT; r++) for (const i of onsets(p.hits)) playInstrument(spec.instrument, i % 3 ? 60 : 45, { delay: 0.3 + (r * 6 + i) * pulse });
-    light(6 * REPEAT, pulse, 330);
-    api.later(play, (0.3 + 6 * REPEAT * pulse) * 1000 + 350);
+    for (let r = 0; r < REPEAT; r++) for (const i of onsets(p.hits)) playInstrument(spec.instrument, p.hits[i] === 'X' ? 45 : 60, { delay: 0.3 + (r * bar + i) * pulse });
+    light(bar * REPEAT, pulse, 330);
+    api.later(play, (0.3 + bar * REPEAT * pulse) * 1000 + 350);
   }
   function play() {
     const p = patterns[round];
     const pulse = pulseLen();
-    const lead = 6; // une mesure pour se préparer
-    status.textContent = 'Prépare-toi… 1, 2…';
-    for (let i = 0; i < lead + 6 * REPEAT; i += 3) playInstrument('tambour', i % 6 ? 60 : 45, { delay: i * pulse, vel: 0.6, quiet: true });
+    const lead = bar; // une mesure pour se préparer
+    status.textContent = `Prépare-toi… ${Array.from({ length: bar / group }, (_, i) => i + 1).join(', ')}…`;
+    for (let i = 0; i < lead + bar * REPEAT; i += group) playInstrument('tambour', i % bar ? 60 : 45, { delay: i * pulse, vel: 0.6, quiet: true });
     origin = getCtx().currentTime + 0.03 + lead * pulse;
-    light(lead + 6 * REPEAT, pulse, 30);
-    api.later(() => { status.textContent = 'À toi, tape !'; tapBtn.classList.add('ready'); }, lead * pulse * 1000 - 200);
+    light(lead + bar * REPEAT, pulse, 30);
+    api.later(() => { status.textContent = fr('À toi, tape !'); tapBtn.classList.add('ready'); }, lead * pulse * 1000 - 200);
     taps = [];
     api.later(() => {
-      const expected = Array.from({ length: REPEAT }, (_, r) => onsets(p.hits).map((i) => (r * 6 + i) * pulse)).flat();
+      const expected = Array.from({ length: REPEAT }, (_, r) => onsets(p.hits).map((i) => (r * bar + i) * pulse)).flat();
       // Les coups d'échauffement pendant la mesure de préparation ne comptent pas.
       const mine = taps.filter((t) => t > -pulse * 0.8);
       taps = null;
@@ -313,13 +446,13 @@ function rhythm(api, spec, level) {
         api.later(() => (round >= goal ? api.done() : listen()), 1500);
       } else {
         misses++;
-        status.textContent = 'On réessaie ?';
+        status.textContent = fr('On réessaie ?');
         api.bad(!mine.length ? 'Tape sur le gros bouton (ou la barre d’espace) quand je dis « À toi » !'
           : mine.length > expected.length ? 'Un peu trop de coups ! Regarde les ronds pleins.'
             : mine.length < expected.length ? 'Il manque des coups ! Regarde les ronds pleins.' : spec.hint);
         api.later(listen, 2200);
       }
-    }, (lead + 6 * REPEAT) * pulse * 1000 + 350);
+    }, (lead + bar * REPEAT) * pulse * 1000 + 350);
   }
   api.panel.replaceChildren(h('div', { class: 'ex-stage card' }, status, track, tapBtn));
   api.key(' ', (e) => {
@@ -331,9 +464,16 @@ function rhythm(api, spec, level) {
   api.later(listen, 600);
 }
 
-/** Composer : choisir des phrases, la dernière doit « rentrer à la maison ». */
+/** L'ordre des cases dans le morceau : une case peut revenir (forme en pyramide : 0 1 2 1 0). */
+const shapeOf = (spec) => spec.shape || Array.from({ length: spec.slots }, (_, i) => i);
+
+/** Composer : choisir des phrases, la dernière doit « rentrer à la maison » (finir sur spec.tonic). */
 function compose(api, spec) {
   const slots = Array(spec.slots).fill(null);
+  const shape = shapeOf(spec);
+  const isRepeat = (i) => shape.indexOf(shape[i]) < i;
+  const caption = (i) => spec.slotNames?.[shape[i]] || [String(i + 1), i === shape.length - 1 ? 'la fin' : i ? 'la suite' : 'le début'];
+  const home = noteName(midiToNote(spec.tonic));
   const layers = new Set(spec.layers.map((l) => l.id));
   let timers = [];
   const quiet = () => {
@@ -342,16 +482,19 @@ function compose(api, spec) {
     slotEls.forEach((el) => el.classList.remove('now'));
   };
   const cardById = Object.fromEntries(spec.cards.map((c) => [c.id, c]));
-  const slotEls = slots.map((_, i) => h('button', { class: 'slot', type: 'button', onclick: () => { if (slots[i]) { slots[i] = null; draw(); } } }));
+  const slotEls = shape.map((s) => h('button', { type: 'button', onclick: () => { if (slots[s]) { slots[s] = null; draw(); } } }));
   const cookBtn = h('button', { class: 'btn big good', type: 'button', onclick: () => cook() }, spec.cookLabel);
   const layerRow = h('div', { class: 'ex-tools' });
 
   function draw() {
     slotEls.forEach((el, i) => {
-      const c = slots[i] && cardById[slots[i]];
-      el.className = `slot${c ? ' full' : ''}${i === slots.length - 1 ? ' last' : ''}`;
+      const c = cardById[slots[shape[i]]];
+      const [title, hint] = caption(i);
+      el.className = `slot${c ? ' full' : ''}${isRepeat(i) ? ' repeat' : ''}`;
       el.style.setProperty('--c', c?.color || '#cfc7e4');
-      el.replaceChildren(h('strong', {}, c ? c.name : String(i + 1)), h('small', {}, c ? (c.home ? '🏠 rentre à la maison' : '☁️ reste en l’air') : i === slots.length - 1 ? 'la fin' : i ? 'la suite' : 'le début'));
+      el.style.setProperty('--s', shape[i]);
+      const small = isRepeat(i) ? 'revient' : c ? (c.home ? '🏠 rentre à la maison' : '☁️ reste en l’air') : hint;
+      el.replaceChildren(h('strong', {}, c ? c.name : title), h('small', {}, small));
       el.title = c ? 'Toucher pour enlever' : '';
     });
     cookBtn.disabled = slots.some((s) => !s);
@@ -363,7 +506,7 @@ function compose(api, spec) {
   }
   function add(c) {
     quiet();
-    playScore({ pulse: spec.pulse, parts: [{ instrument: 'lyre', notes: c.notes }] });
+    playScore({ pulse: spec.pulse, parts: [{ instrument: spec.preview, notes: c.notes }] });
     const i = slots.indexOf(null);
     if (i >= 0) { slots[i] = c.id; draw(); }
   }
@@ -371,14 +514,14 @@ function compose(api, spec) {
     if (slots.some((s) => !s)) return;
     quiet();
     const recipe = [...slots];
-    const phrases = recipe.map((id) => cardById[id]);
+    const phrases = shape.map((s) => cardById[recipe[s]]);
     const seconds = playScore(spec.arrange(phrases.map((c) => c.notes), layers));
     const each = (phrases[0].notes.beats * spec.pulse) * 1000;
     timers = phrases.map((_, i) => api.later(() => { slotEls.forEach((el, k) => el.classList.toggle('now', k === i)); }, i * each));
-    const home = phrases.at(-1).home;
+    const rests = phrases.at(-1).home;
     timers.push(api.later(() => {
       slotEls.forEach((el) => el.classList.remove('now'));
-      if (!home) { api.bad(spec.hint); return; }
+      if (!rests) { api.bad(spec.hint); return; }
       api.state.recipe = recipe;
       confetti(60);
       api.good(spec.praise);
@@ -389,19 +532,19 @@ function compose(api, spec) {
   const finish = h('button', { class: 'btn big pink', type: 'button', hidden: true, onclick: () => api.done() }, spec.doneLabel);
 
   api.panel.replaceChildren(
-    h('div', { class: 'ex-stage card' }, h('p', { class: 'adv-ask' }, spec.ask), h('div', { class: 'slots' }, slotEls), layerRow, h('div', { class: 'ex-tools' }, cookBtn, finish)),
+    h('div', { class: 'ex-stage card' }, h('p', { class: 'adv-ask' }, spec.ask), h('div', { class: `slots${spec.shape ? ' stepped' : ''}`, style: `--n:${shape.length}` }, slotEls), layerRow, h('div', { class: 'ex-tools' }, cookBtn, finish)),
     h('div', { class: 'phrase-cards' }, spec.cards.map((c, i) => h('button', { class: 'answer', type: 'button', style: `--c:${c.color}`, onclick: () => add(c) },
       h('span', { class: 'kbd', 'aria-hidden': 'true' }, String(i + 1)),
       h('span', { class: 'answer-label' }, c.name),
-      h('span', { class: 'answer-sub' }, c.home ? '🏠 finit sur Ré' : `☁️ finit sur ${noteName(midiToNote(c.notes.at(-1).midi))}`)))));
+      h('span', { class: 'answer-sub' }, c.home ? `🏠 finit sur ${home}` : `☁️ finit sur ${noteName(spell(c.notes.at(-1).midi, spec.flats))}`)))));
   draw();
 }
 
-export const CHALLENGES = { quiz, exercise, echo, rhythm, compose };
+export const CHALLENGES = { quiz, exercise, echo, rhythm, compose, signs };
 
 /** Rejoue la recette composée par l'enfant (null s'il n'y en a pas). */
 export function recipeScore(spec, recipe) {
-  const phrases = (recipe || []).map((id) => spec.cards.find((c) => c.id === id)?.notes).filter(Boolean);
-  return phrases.length ? spec.arrange(phrases, new Set(spec.layers.map((l) => l.id))) : null;
+  const phrases = shapeOf(spec).map((s) => spec.cards.find((c) => c.id === recipe?.[s])?.notes);
+  return phrases.every(Boolean) ? spec.arrange(phrases, new Set(spec.layers.map((l) => l.id))) : null;
 }
 

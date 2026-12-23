@@ -1,17 +1,19 @@
 // Catalogue des aventures. Pour en ajouter une : créer un fichier comme gaule.js, puis l'inscrire dans ADVENTURES
 // (et dans CORE de sw.js pour le hors-ligne). Le moteur (js/screens/adventure.js) fait tout le reste.
 import gaule from './gaule.js';
+import egypte from './egypte.js';
 
-export const ADVENTURES = [gaule];
+export const ADVENTURES = [gaule, egypte];
 export const ADVENTURE_BY_ID = Object.fromEntries(ADVENTURES.map((a) => [a.id, a]));
 
 /** Idées d'aventures en préparation, montrées en silhouette dans la liste. */
 export const COMING = [
-  { emoji: '🐫', title: 'Les mystères du Nil' },
   { emoji: '🌸', title: 'Voyage au Japon' },
   { emoji: '📚', title: 'La bibliothèque enchantée' },
   { emoji: '💀', title: 'Le bal des squelettes' },
   { emoji: '🪶', title: 'Les flûtes d’Amérique du Nord' },
+  { emoji: '🏛️', title: 'La Grèce des Muses' },
+  { emoji: '🪷', title: 'L’Inde des ragas' },
 ];
 
 const FIRST_BONUS = 5; // ♪ offertes la première fois qu'on réussit une étape

@@ -104,23 +104,44 @@ function voice({ delay = 0, quiet = false, kind = 'music' }, length, build) {
   return t0;
 }
 
-function lyre(midi, { dur = 1.4, vel = 0.75, ...opts } = {}) {
-  const length = Math.max(1.2, Math.min(2.4, dur + 0.8));
-  return voice(opts, length, (c, t0, env, add) => {
-    if (!pluckCache.has(midi)) {
-      const data = pluckSamples(c.sampleRate, midi);
-      const buf = c.createBuffer(1, data.length, c.sampleRate);
-      buf.copyToChannel(data, 0);
-      pluckCache.set(midi, buf);
-    }
-    const s = c.createBufferSource();
-    s.buffer = pluckCache.get(midi);
-    env.gain.setValueAtTime(vel * 0.42, t0);
-    env.gain.setTargetAtTime(0, t0 + length - 0.25, 0.06);
-    s.connect(env);
-    add.source(s);
-  });
+/** Fabrique un instrument à cordes pincées. `ring` : résonance après la note ; `body` : timbre de la caisse. */
+function plucked(name, { level, ring, max, body = null }) {
+  return (midi, { dur = 1.4, vel = 0.75, ...opts } = {}) => {
+    const length = Math.max(1.2, Math.min(max, dur + ring));
+    return voice(opts, length, (c, t0, env, add) => {
+      const key = `${name}${midi}`;
+      if (!pluckCache.has(key)) {
+        const data = pluckSamples(c.sampleRate, midi, STRINGS[name]);
+        const buf = c.createBuffer(1, data.length, c.sampleRate);
+        buf.copyToChannel(data, 0);
+        pluckCache.set(key, buf);
+      }
+      const s = c.createBufferSource();
+      s.buffer = pluckCache.get(key);
+      env.gain.setValueAtTime(vel * level, t0);
+      env.gain.setTargetAtTime(0, t0 + length - 0.25, 0.06);
+      if (body) {
+        const f = filter(c, ...body(freqOfMidi(midi)));
+        if (f.type === 'peaking') f.gain.value = 7;
+        s.connect(f).connect(env);
+        add.node(f);
+      } else s.connect(env);
+      add.source(s);
+    });
+  };
 }
+
+/** Réglages des cordes, pour pluckSamples. */
+export const STRINGS = {
+  lyre: { seconds: 2.4, t60: 2.2, bright: 0.5 },
+  harpe: { seconds: 3.2, t60: 3.4, bright: 0.25 },
+  luth: { seconds: 1.5, t60: 0.95, bright: 0.8 },
+};
+const lyre = plucked('lyre', { level: 0.42, ring: 0.8, max: 2.4 });
+// Harpe : cordes longues et douces, qui résonnent longtemps.
+const harpe = plucked('harpe', { level: 0.52, ring: 1.6, max: 3.2, body: (f) => ['lowpass', Math.min(5200, f * 7), 0.5] });
+// Luth : son court et nasillard, avec une petite caisse de bois.
+const luth = plucked('luth', { level: 0.4, ring: 0.35, max: 1.5, body: () => ['peaking', 1250, 1.1] });
 
 function flute(midi, { dur = 0.8, vel = 0.75, ...opts } = {}) {
   const f = freqOfMidi(midi);
@@ -214,6 +235,108 @@ function carnyx(midi, { dur = 1.2, vel = 0.75, ...opts } = {}) {
   });
 }
 
+/** Double chalumeau de roseau : deux tuyaux presque identiques, au son nasillard. */
+function roseau(midi, { dur = 0.8, vel = 0.75, ...opts } = {}) {
+  const f = freqOfMidi(midi);
+  dur = Math.max(0.12, dur);
+  return voice(opts, dur + 0.25, (c, t0, env, add) => {
+    const amp = vel * 0.13;
+    env.gain.setValueAtTime(0.0001, t0);
+    env.gain.linearRampToValueAtTime(amp, t0 + 0.03);
+    env.gain.setTargetAtTime(amp * 0.8, t0 + 0.05, 0.1);
+    env.gain.setTargetAtTime(0, t0 + dur, 0.035);
+    const nose = filter(c, 'peaking', 1150, 1.6);
+    nose.gain.value = 9;
+    const lp = filter(c, 'lowpass', Math.min(5200, f * 9), 0.6);
+    // Les deux tuyaux ne sont jamais tout à fait d'accord : le son ondule doucement.
+    [['square', -4, 0.62], ['sawtooth', 4, 0.5]].forEach(([type, cents, a]) => {
+      const o = osc(c, type, f);
+      o.detune.value = cents;
+      const g = gain(c, a);
+      o.connect(g).connect(nose);
+      add.source(o);
+      add.node(g);
+    });
+    nose.connect(lp).connect(env);
+    add.node(nose, lp);
+  });
+}
+
+/** Trompette d'argent : claire et droite. Plus on souffle fort, plus le son brille. */
+function trompette(midi, { dur = 0.8, vel = 0.75, ...opts } = {}) {
+  const f = freqOfMidi(midi);
+  dur = Math.max(0.14, dur);
+  return voice(opts, dur + 0.3, (c, t0, env, add) => {
+    const amp = vel * 0.17;
+    env.gain.setValueAtTime(0.0001, t0);
+    env.gain.linearRampToValueAtTime(amp, t0 + 0.035);
+    env.gain.setTargetAtTime(amp * 0.82, t0 + 0.05, 0.1);
+    env.gain.setTargetAtTime(0, t0 + dur, 0.05);
+    const lp = filter(c, 'lowpass', f * 2, 0.9);
+    lp.frequency.setValueAtTime(f * 1.5, t0);
+    lp.frequency.linearRampToValueAtTime(f * (3 + 9 * vel), t0 + 0.06);
+    lp.frequency.setTargetAtTime(f * (2.5 + 6 * vel), t0 + 0.08, 0.15);
+    const bell = filter(c, 'peaking', 1500, 1);
+    bell.gain.value = 5;
+    [-2, 3].forEach((cents) => {
+      const o = osc(c, 'sawtooth', f);
+      o.detune.value = cents;
+      o.connect(lp);
+      add.source(o);
+    });
+    lp.connect(bell).connect(env);
+    add.node(lp, bell);
+  });
+}
+
+/** Sistre : de petites tringles et des disques de métal qui tintent quand on secoue. Accent en dessous de 50. */
+function sistre(midi, { vel = 0.75, ...opts } = {}) {
+  const strong = midi < 50;
+  const length = strong ? 0.34 : 0.17;
+  return voice(opts, length + 0.03, (c, t0, env, add) => {
+    env.gain.setValueAtTime(0.0001, t0);
+    env.gain.linearRampToValueAtTime(vel * (strong ? 0.34 : 0.2), t0 + 0.006);
+    env.gain.exponentialRampToValueAtTime(0.0006, t0 + length);
+    const rattle = noise(c);
+    const hp = filter(c, 'highpass', 5200, 0.8);
+    const rg = gain(c, 0.55);
+    // Le métal retombe : un deuxième petit choc juste après le premier.
+    rg.gain.setValueAtTime(0.55, t0);
+    rg.gain.exponentialRampToValueAtTime(0.12, t0 + 0.035);
+    rg.gain.setValueAtTime(strong ? 0.5 : 0.3, t0 + 0.055);
+    rg.gain.exponentialRampToValueAtTime(0.01, t0 + length);
+    rattle.connect(hp).connect(rg).connect(env);
+    add.source(rattle);
+    add.node(hp, rg);
+    [3170, 4530, 6110].forEach((hz, i) => {
+      const o = osc(c, 'triangle', hz * (strong ? 1 : 1.12));
+      const g = gain(c, 0.16 / (i + 1));
+      o.connect(g).connect(env);
+      add.source(o);
+      add.node(g);
+    });
+  });
+}
+
+/** Claquettes d'ivoire ou mains qui claquent : trois petits chocs très serrés. */
+function mains(midi, { vel = 0.75, ...opts } = {}) {
+  const strong = midi < 50;
+  return voice(opts, 0.2, (c, t0, env, add) => {
+    env.gain.setValueAtTime(vel * (strong ? 0.8 : 0.42), t0);
+    const clap = noise(c);
+    const band = filter(c, 'bandpass', strong ? 1150 : 1650, 1.3);
+    const g = gain(c, 0);
+    g.gain.setValueAtTime(0.0001, t0);
+    [0, 0.011, 0.023].forEach((d, i) => {
+      g.gain.setValueAtTime(0.8 + i * 0.1, t0 + d);
+      g.gain.exponentialRampToValueAtTime(i < 2 ? 0.2 : 0.001, t0 + d + (i < 2 ? 0.01 : 0.12));
+    });
+    clap.connect(band).connect(g).connect(env);
+    add.source(clap);
+    add.node(band, g);
+  });
+}
+
 /** Tambour sur cadre. En dessous de 50 : coup grave (temps fort) ; au-dessus : coup léger. */
 function tambour(midi, { vel = 0.75, ...opts } = {}) {
   const low = midi < 50;
@@ -253,7 +376,7 @@ function enclume(midi, { vel = 0.75, ...opts } = {}) {
   });
 }
 
-export const INSTRUMENTS = { piano: playNote, lyre, flute, bourdon, carnyx, tambour, enclume };
+export const INSTRUMENTS = { piano: playNote, lyre, flute, bourdon, carnyx, tambour, enclume, harpe, luth, roseau, trompette, sistre, mains };
 
 export function playInstrument(id, midi, opts) {
   return INSTRUMENTS[id](midi, opts);

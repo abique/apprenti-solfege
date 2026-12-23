@@ -74,6 +74,27 @@ const EVENTS = {
     const scale = [1174.7, 1396.9, 1568, 1760, 2093, 2349.3];
     calls(level, Array.from({ length: Math.round(between(2, 4)) }, () => { const f = scale[Math.floor(Math.random() * scale.length)]; return [f, f * 0.999, 0.5]; }), { gain: 0.02, gap: -0.32 });
   },
+  frog(level) {
+    calls(level, Array.from({ length: Math.round(between(2, 4)) }, () => [between(170, 210), between(120, 145), 0.11]), { type: 'triangle', gain: 0.045, gap: 0.09 });
+  },
+  bell(level) {
+    // La clochette d'un âne, au loin.
+    const f = between(1500, 1750);
+    calls(level, Array.from({ length: Math.round(between(2, 4)) }, () => [f, f * 0.998, 0.38]), { gain: 0.017, gap: -0.12 });
+  },
+  scribble(level) {
+    // Un calame qui gratte le papyrus.
+    calls(level, Array.from({ length: Math.round(between(3, 7)) }, () => [between(2600, 3800), between(1800, 2600), between(0.03, 0.07)]), { type: 'triangle', gain: 0.007, gap: between(0.02, 0.06) });
+  },
+  drop(level) {
+    // Une goutte dans une grande salle vide : elle revient trois fois.
+    const f = between(800, 1200);
+    [0.045, 0.018, 0.007].forEach((g, i) => setTimeout(() => calls(level, [[f, f * 1.8, 0.07]], { gain: g }), i * 380));
+  },
+  snore(level) {
+    // Quelqu'un dort tout près…
+    calls(level, [[78, 105, 0.8], [190, 330, 0.55]], { type: 'triangle', gain: 0.05, gap: 0.25 });
+  },
   bubble(level) {
     const f = between(160, 320);
     calls(level, [[f, f * 2.1, 0.09], [f * 1.2, f * 2.4, 0.07]], { gain: 0.07, gap: between(0.02, 0.1) });
@@ -86,6 +107,12 @@ const PLACES = {
   source: { beds: (l) => { bed(l, 'bandpass', 1500, { Q: 0.4, gain: 0.03, lfo: 0.5, depth: 0.35 }); bed(l, 'bandpass', 620, { Q: 0.7, gain: 0.04, lfo: 0.27 }); }, events: [['drip', 0.8, 2.6], ['chime', 5, 10]] },
   forge: { beds: (l) => bed(l, 'lowpass', 320, { gain: 0.12, lfo: 0.6 }), events: [['crackle', 0.3, 1]] },
   brume: { beds: (l) => bed(l, 'bandpass', 250, { Q: 1.2, gain: 0.13, lfo: 0.08, depth: 0.7 }), events: [['owl', 6, 12]] },
+  nil: { beds: (l) => { bed(l, 'bandpass', 520, { Q: 0.6, gain: 0.05, lfo: 0.22, depth: 0.7 }); bed(l, 'lowpass', 240, { gain: 0.05, lfo: 0.1 }); }, events: [['frog', 1.8, 5], ['drip', 2, 5]] },
+  desert: { beds: (l) => { bed(l, 'bandpass', 420, { Q: 1.4, gain: 0.09, lfo: 0.09, depth: 0.8 }); bed(l, 'bandpass', 900, { Q: 2.2, gain: 0.03, lfo: 0.16, depth: 0.9 }); }, events: [['bell', 2.5, 7]] },
+  pyramide: { beds: (l) => bed(l, 'lowpass', 150, { Q: 1, gain: 0.16, lfo: 0.07, depth: 0.6 }), events: [['drop', 2.5, 6]] },
+  temple: { beds: (l) => bed(l, 'lowpass', 300, { gain: 0.06, lfo: 0.15 }), events: [['scribble', 1.2, 4], ['bird', 7, 14]] },
+  tombeau: { beds: (l) => bed(l, 'lowpass', 180, { gain: 0.09, lfo: 0.1 }), events: [['snore', 4, 8]] },
+  aube: { beds: (l) => { bed(l, 'bandpass', 560, { Q: 0.6, gain: 0.05, lfo: 0.2, depth: 0.6 }); bed(l, 'lowpass', 260, { gain: 0.05, lfo: 0.12 }); }, events: [['bird', 1.5, 4], ['chime', 6, 12]] },
   fete: { beds: (l) => bed(l, 'lowpass', 280, { gain: 0.1, lfo: 0.5 }), events: [['crackle', 0.3, 1.2], ['bubble', 0.6, 1.8], ['chime', 7, 13]] },
 };
 

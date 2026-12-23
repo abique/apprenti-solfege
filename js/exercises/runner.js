@@ -4,7 +4,7 @@ import { getTrack, record, recordPractice, unlockedLevels, medalTier, levelProgr
 import { ACCESSORIES } from '../avatars.js';
 import { companionSVG, companionName, celebrateEvolution, evolutionPending, evolutionText, powerOf } from '../companion.js';
 import { sfxGood, sfxBad, sfxLevelUp, stopAll } from '../audio.js';
-import { h, pick, animate, confetti, modal, toast, medalSVG, starsHTML, progressBar, BACK_ICON, fromHTML } from '../ui.js';
+import { h, fr, pick, animate, confetti, modal, toast, medalSVG, starsHTML, progressBar, BACK_ICON, fromHTML } from '../ui.js';
 
 export const ROUND = 10;
 
@@ -93,7 +93,7 @@ export function runExercise(ctx, cat, practice = null) {
     else if (mood === 'idle') mascotSvg.classList.add('idle-bob');
   }
   function say(text) {
-    bubble.textContent = text;
+    bubble.textContent = fr(text);
     animate(bubble, 'pop');
   }
 
