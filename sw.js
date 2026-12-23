@@ -61,6 +61,8 @@ const CORE = [
   'js/adventures/kits/grece.js',
   'js/adventures/inde.js',
   'js/adventures/kits/inde.js',
+  'js/adventures/cristal.js',
+  'js/adventures/kits/cristal.js',
   'js/screens/library.js',
   'js/screens/score.js',
   'js/screens/midiplayer.js',

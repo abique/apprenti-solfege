@@ -9,8 +9,9 @@ import squelettes from './squelettes.js';
 import amerique from './amerique.js';
 import grece from './grece.js';
 import inde from './inde.js';
+import cristal from './cristal.js';
 
-export const ADVENTURES = [gaule, egypte, japon, bibliotheque, squelettes, amerique, grece, inde].filter(Boolean);
+export const ADVENTURES = [gaule, egypte, japon, bibliotheque, squelettes, amerique, grece, inde, cristal].filter(Boolean);
 export const ADVENTURE_BY_ID = Object.fromEntries(ADVENTURES.map((a) => [a.id, a]));
 
 /** Idées d'aventures en préparation, montrées en silhouette dans la liste. */
@@ -21,6 +22,7 @@ const IDEAS = [
   { id: 'amerique', emoji: '🪶', title: 'Les flûtes d’Amérique du Nord' },
   { id: 'grece', emoji: '🏛️', title: 'La Grèce des Muses' },
   { id: 'inde', emoji: '🪷', title: 'L’Inde des ragas' },
+  { id: 'cristal', emoji: '💎', title: 'La grotte de cristal' },
 ];
 export const COMING = IDEAS.filter((x) => !ADVENTURE_BY_ID[x.id]);
 
