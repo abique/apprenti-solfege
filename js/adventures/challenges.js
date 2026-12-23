@@ -10,7 +10,7 @@ import { INSTRUMENTS, playInstrument } from '../instruments.js';
 import { midiToFlat, midiToNote, noteName, noteSubName, STEP_COLORS } from '../music.js';
 import { h, fr, shuffle, answerButton, animate, confetti } from '../ui.js';
 import { restsOf, shortPhrase } from '../melody.js';
-import { beatCells, rhythmGame, tapPad } from '../rhythmLoop.js';
+import { beatCells, keyHint, rhythmGame, rhythmKeys, tapPad, tapPair } from '../rhythmLoop.js';
 import { playScore } from './score.js';
 
 const spell = (midi, flats) => (flats ? midiToFlat(midi) : midiToNote(midi));
@@ -379,9 +379,14 @@ function rhythm(api, spec, level) {
   const group = spec.group ?? 3;
   const long = patterns.some((x) => x.hits.length > 8);
   let round = 0;
-  const pad = tapPad({ icon: spec.icon, emoji: spec.emoji || '🔨', onHit() { playInstrument(spec.instrument, 45, { quiet: true, kind: 'sfx' }); game.hit(); } });
+  // Un rythme à coups forts et légers se joue avec deux boutons : l'enfant peut faire tout ce qu'il entend. Se tromper de
+  // force n'est pas une faute : seul le moment compte.
+  const two = patterns.some((x) => x.hits.includes('X') && x.hits.includes('x'));
+  const play = (kind) => { playInstrument(spec.instrument, kind === 'leger' ? 60 : 45, { quiet: true, kind: 'sfx' }); game.hit(two ? kind : undefined); };
+  const look = { icon: spec.icon, emoji: spec.emoji || '🔨', onHit: play };
+  const pad = two ? tapPair({ ...look, labels: spec.labels }) : tapPad(look);
   const game = rhythmGame({
-    later: api.later, hint: spec.hint, ready: pad.ready, playText: spec.playText,
+    later: api.later, hint: spec.hint, ready: pad.ready, playText: spec.playText, ...(two && { kinds: ['leger', 'fort'], anySound: true }),
     cells: ({ steps }) => (spec.ear ? steps.map((_, i) => h('span', { class: `beat${i % group === 0 ? ' debut' : ''}` }, h('b', {}, '?'))) : beatCells(steps, group)),
     guide: (i, lap, delay) => { if (i % group === 0) playInstrument(spec.guide || 'tambour', i ? 60 : 45, { delay, vel: lap.mode === 'example' ? 0.3 : 0.6, quiet: true }); },
     model: (step, delay, vel) => playInstrument(spec.instrument, step.strong ? 45 : 60, { delay, vel }),
@@ -395,20 +400,21 @@ function rhythm(api, spec, level) {
     },
   });
   const next = () => game.start({
-    name: patterns[round].name, steps: stepsOf(patterns[round].hits), pulse: spec.pulse[level],
+    name: patterns[round].name, steps: stepsOf(patterns[round].hits, two), pulse: spec.pulse[level],
     ear: spec.ear, need: spec.need, ...(spec.ghost && { ghost: spec.ghost[level], need: spec.need ?? 1, examples: 1 }),
   });
   api.panel.replaceChildren(
-    h('div', { class: 'ex-stage card' }, game.status, game.lights, h('div', { class: `rythme${long ? ' long' : ''}` }, game.grid, game.line.el), game.word, pad.el),
+    h('div', { class: 'ex-stage card' }, game.status, game.lights, h('div', { class: `rythme${long ? ' long' : ''}` }, game.grid, game.line.el), game.word, pad.el,
+      keyHint(two ? 'Souris : clic gauche fort, clic droit léger. Clavier : une main pour chaque son.' : undefined)),
     h('div', { class: 'ex-tools' }, game.button));
-  api.key(' ', pad.key);
+  if (two) rhythmKeys(api.key, pad.strong, pad.light); else rhythmKeys(api.key, pad.key);
   api.onCleanup(game.stop);
   api.progress(0, patterns.length);
   next();
 }
 
-/** 'X-xX' → un pas par signe : { strong } ou null (silence). */
-const stepsOf = (hits) => [...hits].map((c) => (c === '-' ? null : { strong: c === 'X' }));
+/** 'X-xX' → un pas par signe : { strong } ou null (silence). two : chaque force est un son à part (kind). */
+const stepsOf = (hits, two = false) => [...hits].map((c) => (c === '-' ? null : { strong: c === 'X', ...(two && { kind: c === 'X' ? 'fort' : 'leger' }) }));
 
 /** L'ordre des cases dans le morceau : une case peut revenir (forme en pyramide : 0 1 2 1 0). */
 const shapeOf = (spec) => spec.shape || Array.from({ length: spec.slots }, (_, i) => i);

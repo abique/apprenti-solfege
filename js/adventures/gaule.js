@@ -271,11 +271,11 @@ export default {
         legend: 'En Bretagne, les lutins s’appellent des korrigans. On dit qu’ils dansent la nuit autour des vieilles pierres.',
       },
       challenge: {
-        type: 'rhythm', skill: 'reading', instrument: 'enclume', emoji: '🔨',
+        type: 'rhythm', skill: 'reading', instrument: 'enclume', emoji: '🔨', labels: ['TRAC !', 'tric'],
         hint: 'C’est presque ça ! Tape bien en même temps que les ronds pleins s’allument.',
         pulse: [0.3, 0.26, 0.22],
         patterns: [
-          [{ name: 'Tric — trac —', hits: 'X--X--' }, { name: 'Long, court', hits: 'X-xX-x' }, { name: 'Un, deux, trois, hop !', hits: 'XxxX--' }],
+          [{ name: 'Trac — trac —', hits: 'X--X--' }, { name: 'Long, court', hits: 'X-xX-x' }, { name: 'Un, deux, trois, hop !', hits: 'XxxX--' }],
           [{ name: 'Long, court', hits: 'X-xX-x' }, { name: 'Un, deux, trois, hop !', hits: 'XxxX--' }, { name: 'Le pas du lutin', hits: 'X-xXxx' }],
           [{ name: 'Le pas du lutin', hits: 'X-xXxx' }, { name: 'La cabriole', hits: 'XxxX-x' }, { name: 'La pirouette', hits: 'X-x-xx' }],
         ],

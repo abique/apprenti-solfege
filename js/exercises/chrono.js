@@ -7,7 +7,7 @@ import { getTrack } from '../adaptive.js';
 import { ACCESSORIES } from '../avatars.js';
 import { companionSVG } from '../companion.js';
 import { sfxBad, sfxPop, sfxLevelUp, stopMusic, stopAll } from '../audio.js';
-import { h, fr, pick, animate, confetti, BACK_ICON, fromHTML } from '../ui.js';
+import { h, fr, digitOf, pick, animate, confetti, BACK_ICON, fromHTML } from '../ui.js';
 
 export const CHRONO_SECONDS = 60;
 const LOW_SECONDS = 10;
@@ -77,8 +77,8 @@ export function runChrono(ctx, cat, levelIndex) {
   // ---- Clavier (mêmes raccourcis que les exercices : 1 à 9 pour répondre) ----
   function onKey(e) {
     if (e.target.matches?.('input, textarea, select')) return;
-    if (/^[1-9]$/.test(e.key)) {
-      const btn = answers.querySelectorAll('.answer')[Number(e.key) - 1];
+    if (digitOf(e)) {
+      const btn = answers.querySelectorAll('.answer')[digitOf(e) - 1];
       if (btn && !answered && running) { e.preventDefault(); btn.click(); }
       return;
     }

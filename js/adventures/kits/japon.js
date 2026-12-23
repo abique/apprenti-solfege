@@ -4,7 +4,7 @@
 //   japonMa    : sentir la longueur d'un silence (le « ma »), et jouer la dernière note au bon moment.
 import { registerKit } from '../kit.js';
 import { judgeTaps } from '../challenges.js';
-import { rhythmGame } from '../../rhythmLoop.js';
+import { keyHint, rhythmGame, rhythmKeys } from '../../rhythmLoop.js';
 import { getCtx, stopMusic } from '../../audio.js';
 import { filter, gain, noise, osc, playInstrument, plucked, pluckSamples, voice } from '../../instruments.js';
 import { bed, between, calls } from '../../ambience.js';
@@ -354,11 +354,10 @@ function japonDonka(api, spec, level) {
   });
   const next = () => game.start({ name: patterns[round].name, steps: donkaSyllables(patterns[round].hits), pulse: spec.pulse[level] });
   api.panel.replaceChildren(
-    h('div', { class: 'ex-stage card' }, game.status, game.lights, h('div', { class: 'rythme' }, game.grid, game.line.el), game.word, drum, h('p', { class: 'kbd-hint muted' }, 'Au clavier : barre d’espace = don, touche K = ka')),
+    h('div', { class: 'ex-stage card' }, game.status, game.lights, h('div', { class: 'rythme' }, game.grid, game.line.el), game.word, drum, keyHint('Au clavier : main gauche (F) = don, main droite (J) = ka')),
     h('div', { class: 'ex-tools' }, game.button));
-  const press = (kind) => (e) => { if (!e.repeat) { keyAt = performance.now(); hit(kind); } };
-  for (const k of [' ', 'd', 'D']) api.key(k, press('don'));
-  for (const k of ['k', 'K']) api.key(k, press('ka'));
+  const press = (kind) => () => { keyAt = performance.now(); hit(kind); };
+  rhythmKeys(api.key, press('don'), press('ka'));
   api.onCleanup(game.stop);
   api.progress(0, goal);
   next();
@@ -513,9 +512,9 @@ function japonMa(api, spec, level) {
   let keyAt = -1000;
   pad.addEventListener('click', (e) => { if (e.detail === 0 && performance.now() - keyAt > 600) tap(); });
   api.panel.replaceChildren(
-    h('div', { class: 'ex-stage card' }, status, line, pad),
+    h('div', { class: 'ex-stage card' }, status, line, pad, keyHint()),
     h('div', { class: 'ex-tools' }, h('button', { class: 'btn ghost', type: 'button', onclick: () => { if (round < rounds.length && !status.textContent.includes('✨')) listen(); } }, '🔁 Réécouter')));
-  api.key(' ', (e) => { if (!e.repeat) { keyAt = performance.now(); tap(); } });
+  rhythmKeys(api.key, () => { keyAt = performance.now(); tap(); });
   draw();
   api.progress(0, rounds.length);
   api.later(listen, 600);

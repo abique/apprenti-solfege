@@ -3,6 +3,9 @@
 /** Typographie française : une espace insécable avant « ! ? : ; » et dans les guillemets, pour qu'aucun signe ne reste seul à la ligne. */
 export const fr = (s) => String(s).replace(/ (?=[!?:;»])/g, '\u00a0').replace(/« /g, '«\u00a0');
 
+/** Le chiffre (1 à 9) d'une touche, 0 si ce n'en est pas un. Sur un clavier français, la touche du 1 écrit « & » : sa place compte. */
+export const digitOf = (e) => (/^[1-9]$/.test(e.key) ? Number(e.key) : Number(/^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1] || 0));
+
 export function h(tag, props = {}, ...children) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {

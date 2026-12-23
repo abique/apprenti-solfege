@@ -4,7 +4,7 @@ import { companionSVG } from '../companion.js';
 import { CHALLENGES } from '../adventures/challenges.js';
 import { sfxBad, sfxGood, sfxLevelUp, sfxPop, stopMusic } from '../audio.js';
 import { ALL_RHYTHM_GAMES, RHYTHM_GAMES, RHYTHM_LEVELS, TRAVEL_GAMES, isRhythmOpen, recordRhythm, rhythmStars } from '../rhythm.js';
-import { h, fr, pick, animate, confetti, starsHTML, BACK_ICON } from '../ui.js';
+import { h, fr, digitOf, pick, animate, confetti, starsHTML, BACK_ICON } from '../ui.js';
 
 const GOOD = ['Bravo !', 'Quel groove !', 'すごい！ Sugoi !', 'Ça balance !', 'やったね！ Yatta !', 'Tu as le rythme dans la peau !'];
 
@@ -74,10 +74,10 @@ export function runRhythm({ app, navigate, onCleanup }, { game, level }) {
     main));
 
   function onKey(e) {
-    if (e.target.matches?.('input, textarea, select')) return;
-    const fn = keys[e.key];
+    if (e.target.matches?.('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
+    const fn = keys[e.key] || keys[e.code];
     if (fn && !(e.key === 'Enter' && e.target.closest?.('button'))) { e.preventDefault(); fn(e); return; }
-    if (/^[1-9]$/.test(e.key)) { const b = panel.querySelectorAll('.answer')[Number(e.key) - 1]; if (b && !e.repeat) { e.preventDefault(); b.click(); } }
+    if (digitOf(e)) { const b = panel.querySelectorAll('.answer')[digitOf(e) - 1]; if (b && !e.repeat) { e.preventDefault(); b.click(); } }
   }
   window.addEventListener('keydown', onKey);
   const clean = () => { timers.forEach(clearTimeout); timers.clear(); cleanups.splice(0).forEach((fn) => fn()); };

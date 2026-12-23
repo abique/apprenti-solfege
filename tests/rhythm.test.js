@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { judgeFree, judgeLap } from '../js/rhythmLoop.js';
+import { judgeFree, judgeLap, rhythmKeys } from '../js/rhythmLoop.js';
+import { digitOf } from '../js/ui.js';
 import { ALL_RHYTHM_GAMES, RHYTHM_GAMES, RHYTHM_LEVELS, TRAVEL_GAMES, isRhythmOpen, recordRhythm, rhythmStars, rhythmTotal, starsFor } from '../js/rhythm.js';
 import { CHALLENGES } from '../js/adventures/challenges.js';
 import { completeStep } from '../js/adventures/index.js';
@@ -90,4 +91,27 @@ test('jeux de rythme : étoiles, ♪ et sauvegarde ; les voyages se gagnent en a
   assert.ok(!isRhythmOpen(p, travel) && isRhythmOpen(p, game));
   completeStep(p, travel.adv, travel.step);
   assert.ok(isRhythmOpen(p, travel));
+});
+
+test('rythme : fort ou léger, seul le moment compte ; mais on sait quel coup a changé de son', () => {
+  const model = [{ t: 0, kind: 'fort' }, { t: 0.6, kind: 'leger' }, { t: 1.2, kind: 'fort' }];
+  const same = model.map((x) => ({ ...x, kind: 'fort' }));
+  const r = judgeLap(model, same, { ...LAP, anySound: true });
+  assert.deepEqual([r.ok, r.swapped], [true, [1]]);
+  assert.ok(!judgeLap(model, same.slice(1), { ...LAP, anySound: true }).ok, 'un oubli reste un oubli');
+});
+
+test('clavier : tout marche avec un son, une main par son quand il y en a deux', () => {
+  const press = (keys, k, e = {}) => keys[k]?.(e);
+  const one = {}, two = {}, heard = [];
+  rhythmKeys((k, fn) => { one[k] = fn; }, () => heard.push('x'));
+  rhythmKeys((k, fn) => { two[k] = fn; }, () => heard.push('fort'), () => heard.push('leger'));
+  for (const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') { assert.ok(one[`Key${letter}`], letter); assert.ok(two[`Key${letter}`], letter); }
+  press(one, ' '); press(one, 'KeyP'); press(two, ' '); press(two, 'KeyF'); press(two, 'KeyJ');
+  press(two, 'KeyJ', { repeat: true }); // une touche tenue ne tape qu'une fois
+  assert.deepEqual(heard, ['x', 'x', 'fort', 'fort', 'leger']);
+});
+
+test('clavier : les chiffres marchent aussi sur un clavier français', () => {
+  assert.deepEqual([{ key: '3', code: 'Digit3' }, { key: '"', code: 'Digit3' }, { key: '&', code: 'Digit1' }, { key: '7', code: 'Numpad7' }, { key: 'a', code: 'KeyQ' }, { key: '0', code: 'Digit0' }].map(digitOf), [3, 3, 1, 7, 0, 0]);
 });

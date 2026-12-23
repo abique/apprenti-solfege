@@ -125,6 +125,8 @@ const HELPERS = `
       const [{ CATEGORIES }, { getTrack }] = await Promise.all(['js/exercises/index.js', 'js/adaptive.js'].map((f) => import(new URL(f, document.baseURI).href)));
       for (const c of CATEGORIES) getTrack(T.store.profile, c.id).level = Math.min(c.levels.length - 1, Math.ceil((n * c.levels.length) / 3));
     },
+    /** Une vraie touche du clavier, repérée par sa place : 'KeyF', 'KeyJ', 'Space'… */
+    key: (code) => { const o = { code, key: code === 'Space' ? ' ' : code.replace(/^(Key|Digit)/, '').toLowerCase(), bubbles: true, cancelable: true }; const el = document.activeElement || document.body; el.dispatchEvent(new KeyboardEvent('keydown', o)); el.dispatchEvent(new KeyboardEvent('keyup', o)); },
     hitOn: (el) => el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })),
     /**
      * Joue un jeu de rythme en boucle (js/rhythmLoop.js), une case allumée après l'autre, jusqu'à la fin du défi.
@@ -217,8 +219,13 @@ const ROBOTS = {
     }
   },
   async rhythm(T, spec, level) {
-    const pad = document.querySelector('.tap-pad');
-    await T.follow('.beat', () => T.hitOn(pad), { alone: spec.ghost?.[level] || 0, ear: spec.ear ? spec.instrument : null });
+    // Un tour au doigt, le suivant au clavier. Deux sons : au quatrième tour, tout est joué fort (le rythme suffit).
+    const light = document.querySelector('.tap-pad.leger');
+    const strong = document.querySelector('.tap-pad');
+    await T.follow('.beat', (c, i, turn) => {
+      const soft = light && turn !== 4 && !c.classList.contains('strong');
+      if (turn % 2) T.key(soft ? 'KeyJ' : turn % 4 === 1 ? 'Space' : 'KeyF'); else T.hitOn(soft ? light : strong);
+    }, { alone: spec.ghost?.[level] || 0, ear: spec.ear ? spec.instrument : null });
   },
   async compose(T, spec) {
     const pick = (c) => T.all('.answer').find((b) => T.text(b).includes(c.name)).click();

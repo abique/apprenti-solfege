@@ -4,7 +4,7 @@ import { getTrack, record, recordPractice, unlockedLevels, medalTier, levelProgr
 import { ACCESSORIES } from '../avatars.js';
 import { companionSVG, companionName, celebrateEvolution, evolutionPending, evolutionText, powerOf } from '../companion.js';
 import { sfxGood, sfxBad, sfxLevelUp, stopAll } from '../audio.js';
-import { h, fr, pick, animate, confetti, modal, toast, medalSVG, starsHTML, progressBar, BACK_ICON, fromHTML } from '../ui.js';
+import { h, fr, digitOf, pick, animate, confetti, modal, toast, medalSVG, starsHTML, progressBar, BACK_ICON, fromHTML } from '../ui.js';
 
 export const ROUND = 10;
 
@@ -108,8 +108,8 @@ export function runExercise(ctx, cat, practice = null) {
   function onKey(e) {
     if (e.target.matches?.('input, textarea, select')) return;
     if (e.key === 'Enter' && continueFn) { e.preventDefault(); continueFn(); return; }
-    if (/^[1-9]$/.test(e.key)) {
-      const btn = answers.querySelectorAll('.answer')[Number(e.key) - 1];
+    if (digitOf(e)) {
+      const btn = answers.querySelectorAll('.answer')[digitOf(e) - 1];
       if (btn && !answered) { e.preventDefault(); btn.click(); }
       return;
     }

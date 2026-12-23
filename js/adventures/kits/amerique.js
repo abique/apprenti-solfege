@@ -11,7 +11,7 @@ import { creatureSVG } from '../../avatars.js';
 import { companionSVG } from '../../companion.js';
 import { filter, gain, glide, noise, osc, playInstrument, voice } from '../../instruments.js';
 import { freqOfMidi } from '../../music.js';
-import { rhythmGame } from '../../rhythmLoop.js';
+import { keyHint, rhythmGame, rhythmKeys } from '../../rhythmLoop.js';
 import { animate, fr, h } from '../../ui.js';
 
 // ---------- Instruments mélodiques ----------
@@ -506,17 +506,13 @@ function sentierTour(api, spec, level) {
   }
   pad.addEventListener('pointerdown', (e) => { e.preventDefault(); tap(); });
   let spaceAt = -1000;
-  // Clavier (Entrée) et lecteurs d'écran ; la barre d'espace est déjà comptée par api.key.
+  // Clavier (Entrée) et lecteurs d'écran ; les autres touches sont déjà comptées par rhythmKeys.
   pad.addEventListener('click', (e) => { if (e.detail === 0 && performance.now() - spaceAt > 600) tap(); });
   api.panel.replaceChildren(
     h('div', { class: 'ex-stage card tour' }, game.status, game.lights, h('div', { class: 'tour-duo' }, pad, her),
-      h('div', { class: 'tour-pistes', 'aria-hidden': 'true' }, top.el, low.el, h('div', { class: 'tour-piste retour' }, h('strong', {}, 'Tes sons'), game.line.el)), game.word),
+      h('div', { class: 'tour-pistes', 'aria-hidden': 'true' }, top.el, low.el, h('div', { class: 'tour-piste retour' }, h('strong', {}, 'Tes sons'), game.line.el)), game.word, keyHint()),
     h('div', { class: 'ex-tools' }, game.button));
-  api.key(' ', (e) => {
-    if (e.repeat) return;
-    spaceAt = performance.now();
-    tap();
-  });
+  rhythmKeys(api.key, () => { spaceAt = performance.now(); tap(); });
   api.onCleanup(game.stop);
   api.progress(0, rounds.length);
   next();

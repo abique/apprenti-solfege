@@ -12,7 +12,7 @@ import { ambientSpec } from '../ambientMusic.js';
 import { companionName, companionSVG } from '../companion.js';
 import { memoryGifts } from '../memory.js';
 import { setInstrument, sfxBad, sfxGood, sfxLevelUp, sfxPop, stopMusic } from '../audio.js';
-import { h, fr, pick, animate, confetti, progressBar, iconButton, BACK_ICON } from '../ui.js';
+import { h, fr, digitOf, pick, animate, confetti, progressBar, iconButton, BACK_ICON } from '../ui.js';
 
 const PHASES = [['story', 'Rencontre'], ['discover', 'Découverte'], ['challenge', 'Défi'], ['souvenir', 'Souvenir']];
 const GOOD = ['Bravo !', 'Super !', 'Oui !', 'すごい！ Sugoi !', 'Parfait !', 'Génial !', 'やったね！ Yatta !'];
@@ -218,13 +218,13 @@ export function renderAdventureStep({ app, navigate, onCleanup }, adv, step) {
     window.scrollTo(0, 0);
   }
   function onKey(e) {
-    if (e.target.matches?.('input, textarea, select')) return;
-    if (/^[1-9]$/.test(e.key)) {
-      const btn = main.querySelectorAll('.answer, .pad')[Number(e.key) - 1];
+    if (e.target.matches?.('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (digitOf(e)) {
+      const btn = main.querySelectorAll('.answer, .pad')[digitOf(e) - 1];
       if (btn && !btn.disabled) { e.preventDefault(); btn.click(); }
       return;
     }
-    const fn = keyMap[e.key];
+    const fn = keyMap[e.key] || keyMap[e.code];
     if (fn) { e.preventDefault(); fn(e); }
   }
   window.addEventListener('keydown', onKey);

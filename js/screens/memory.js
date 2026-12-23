@@ -4,13 +4,13 @@ import { companionSVG } from '../companion.js';
 import { phraseGame } from '../adventures/challenges.js';
 import { playInstrument } from '../instruments.js';
 import { makeRhythm, makeTune } from '../melody.js';
-import { rhythmRecall, tapPad } from '../rhythmLoop.js';
+import { keyHint, rhythmKeys, rhythmRecall, tapPad } from '../rhythmLoop.js';
 import { sfxBad, sfxGood, sfxLevelUp, sfxPop, stopMusic } from '../audio.js';
 import {
   AUTO_SOUND, LIVES, MEMORY_LEVELS, MEMORY_RHYTHMS, MEMORY_SOUNDS, MEMORY_STEPS, chosenSound, firstPart, isUnlocked,
   lengthText, memoryRecord, memoryStep, memoryUnit, nextLength, recordKey, recordMemory, soundFor, unlockHint,
 } from '../memory.js';
-import { h, fr, pick, animate, confetti, modal, BACK_ICON } from '../ui.js';
+import { h, fr, digitOf, pick, animate, confetti, modal, BACK_ICON } from '../ui.js';
 
 const GOOD = ['Bravo ! Voici la suite…', 'すごい！ Sugoi !', 'Quelle mémoire !', 'Oui ! On continue…', 'Parfait ! Encore un peu…', 'やったね！ Yatta !'];
 const TUNE_BARS = 32; // de quoi jouer très longtemps
@@ -168,7 +168,7 @@ export function runMemory({ app, navigate, onCleanup }, level) {
 
   const replay = () => game.replay();
   const panel = h('div', { class: 'ex-play' },
-    h('div', { class: 'ex-stage card' }, game.status, game.trail, ...(pad ? [game.answer, pad.el] : [game.pads.el])),
+    h('div', { class: 'ex-stage card' }, game.status, game.trail, ...(pad ? [game.answer, pad.el, keyHint()] : [game.pads.el])),
     h('div', { class: 'ex-tools' }, h('button', { class: 'btn ghost', type: 'button', onclick: replay }, '🔁 Réécouter')));
   const main = h('div', { class: 'ex-main' }, h('div', { class: 'ex-mascot' }, bubble, face), panel);
   app.append(h('section', { class: 'ex memory', style: `--c:${level.color}` },
@@ -178,11 +178,14 @@ export function runMemory({ app, navigate, onCleanup }, level) {
       h('div', { class: 'chrono-chips' }, lengthChip, livesChip, recordChip)),
     main));
 
+  const tapKeys = {};
+  if (pad) rhythmKeys((k, fn) => { tapKeys[k] = fn; }, pad.key);
   function onKey(e) {
-    if (e.target.matches?.('input, textarea, select')) return;
-    if (pad && !over && e.key === ' ') { e.preventDefault(); pad.key(e); }
-    else if (!pad && /^[1-9]$/.test(e.key) && !over) {
-      const b = game.pads.buttons[Number(e.key) - 1];
+    if (e.target.matches?.('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
+    const tapKey = !over && (tapKeys[e.key] || tapKeys[e.code]);
+    if (tapKey) { e.preventDefault(); tapKey(e); }
+    else if (!pad && digitOf(e) && !over) {
+      const b = game.pads.buttons[digitOf(e) - 1];
       if (b) { e.preventDefault(); b.click(); }
     } else if (e.key === ' ' && !over) { e.preventDefault(); replay(); }
     else if (e.key === 'r' && !over) replay();

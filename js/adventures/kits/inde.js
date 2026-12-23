@@ -6,7 +6,7 @@ import { getCtx, stopMusic } from '../../audio.js';
 import { voice, osc, gain, filter, noise, playInstrument } from '../../instruments.js';
 import { bed, between, calls } from '../../ambience.js';
 import { freqOfMidi } from '../../music.js';
-import { rhythmGame } from '../../rhythmLoop.js';
+import { keyHint, rhythmGame, rhythmKeys } from '../../rhythmLoop.js';
 import { h, fr, animate } from '../../ui.js';
 
 // ---------- Cordes au son qui « bourdonne » ----------
@@ -436,12 +436,14 @@ function indeTala(api, spec, level) {
   const wheel = h('div', { class: 'inde-roue' });
   const buttons = Object.entries(GESTURES).map(([g, { label, color }], i) => {
     const b = h('button', { class: 'answer inde-geste', type: 'button', style: `--c:${color}`, 'data-geste': g },
-      h('span', { class: 'kbd', 'aria-hidden': 'true' }, String(i + 1)), h('span', { class: 'inde-main', html: handIcon(g) }), h('span', { class: 'answer-label' }, label));
+      h('span', { class: 'kbd', 'aria-hidden': 'true' }, 'FJ'[i]), h('span', { class: 'inde-main', html: handIcon(g) }), h('span', { class: 'answer-label' }, label));
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); act(g, b); });
-    // Clavier (touches 1 et 2, Entrée) et lecteurs d'écran : un clic sans pointeur.
-    b.addEventListener('click', (e) => { if (e.detail === 0) act(g, b); });
+    // Clavier (Entrée) et lecteurs d'écran : un clic sans pointeur.
+    b.addEventListener('click', (e) => { if (e.detail === 0 && performance.now() - keyAt > 600) act(g, b); });
     return b;
   });
+  let keyAt = -1000;
+  rhythmKeys(api.key, ...['frappe', 'vide'].map((g, i) => () => { keyAt = performance.now(); act(g, buttons[i]); }));
   const tala = () => TALAS[rounds[round].tala];
 
   /** Les cases du rythme, posées sur la roue ; le premier temps de chaque groupe porte une main. */
@@ -526,7 +528,7 @@ function indeTala(api, spec, level) {
   }
 
   api.panel.replaceChildren(
-    h('div', { class: 'ex-stage card inde-tala' }, game.status, game.lights, wheel, h('div', { class: 'rythme' }, game.line.el), game.word, h('div', { class: 'inde-gestes' }, buttons)),
+    h('div', { class: 'ex-stage card inde-tala' }, game.status, game.lights, wheel, h('div', { class: 'rythme' }, game.line.el), game.word, h('div', { class: 'inde-gestes' }, buttons), keyHint('Au clavier : main gauche (F) = je frappe, main droite (J) = geste vide')),
     h('div', { class: 'ex-tools' }, game.button));
   api.onCleanup(game.stop);
   api.progress(0, rounds.length);

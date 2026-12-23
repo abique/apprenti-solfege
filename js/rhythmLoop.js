@@ -16,13 +16,14 @@ import { h, fr, pick, animate } from './ui.js';
  * Le tour est vu comme un cercle : un coup un peu en avance sur le premier temps compte pour ce premier temps.
  * @param {{t:number, kind?:string}[]} expected  secondes depuis le début du tour ; `kind` : quel son, s'il y en a plusieurs
  * @param {{t:number, kind?:string}[]} taps      pareil
- * @param {{length:number, tolerance?:number, guess?:number, range?:[number, number]}} options
- *   length : durée du tour ; guess : retard supposé ; range : retards possibles
+ * @param {{length:number, tolerance?:number, guess?:number, range?:[number, number], anySound?:boolean}} options
+ *   length : durée du tour ; guess : retard supposé ; range : retards possibles ;
+ *   anySound : seul le moment compte (un mauvais son est signalé dans swapped, mais le tour reste bon)
  * @returns {{ok:boolean, matched:number, missed:number[], extra:number[], swapped:number[], offset:number, devs:(number|null)[]}}
  *   missed : rangs des coups oubliés ; extra et swapped : rangs des coups en trop, et des coups au bon moment mais avec le
  *   mauvais son ; devs : écart de chaque coup avec sa place (secondes, null s'il est en trop)
  */
-export function judgeLap(expected, taps, { length, tolerance = 0.13, guess = 0, range = [-0.12, 0.35] }) {
+export function judgeLap(expected, taps, { length, tolerance = 0.13, guess = 0, range = [-0.12, 0.35], anySound = false }) {
   const away = (a, b) => ((((a - b + length / 2) % length) + length) % length) - length / 2;
   const pairUp = (offset) => {
     const devs = taps.map(() => null);
@@ -60,7 +61,7 @@ export function judgeLap(expected, taps, { length, tolerance = 0.13, guess = 0, 
   const swapped = best.place.flatMap((p, k) => (p >= 0 && (expected[p].kind ?? null) !== (taps[k].kind ?? null) ? [k] : []));
   const matched = expected.length - best.missed.length;
   const allowed = expected.length >= 6 ? 1 : 0; // sur un long rythme, une petite erreur est permise
-  return { ok: matched > 0 && best.missed.length + extra.length + swapped.length <= allowed, matched, missed: best.missed, extra, swapped, offset: best.offset, devs: best.devs };
+  return { ok: matched > 0 && best.missed.length + extra.length + (anySound ? 0 : swapped.length) <= allowed, matched, missed: best.missed, extra, swapped, offset: best.offset, devs: best.devs };
 }
 
 /**
@@ -242,7 +243,8 @@ const PATIENCE = 8; // tours sans rien jouer avant de se mettre en pause
  *   examples : tours d'exemple au début (0 : un tour pour compter, puis à toi) ; need : tours réussis à faire ;
  *   ghost : tours où la musique se tait et où il faut continuer tout seul.
  * @param {{
- *   later: Function, kinds?: string[], hint: string,
+ *   later: Function, hint: string,
+ *   kinds?: string[], anySound?: boolean,                 les sons, de haut en bas ; anySound : on ne juge que le moment
  *   cells: (round:object) => HTMLElement[],              les cases du rythme (une par pas, ou plus larges : data-at)
  *   guide: (i:number, lap:object, delay:number) => void, le tambour qui garde la pulsation
  *   model: (step:object, delay:number, vel:number) => void,
@@ -254,7 +256,7 @@ const PATIENCE = 8; // tours sans rien jouer avant de se mettre en pause
  *   advise?: (result:object, lap:object, round:object) => string|null,  un conseil propre à ce jeu
  * }} options
  */
-export function rhythmGame({ later, kinds, hint, cells, guide, model, ready, listenText, playText = 'À toi ! La musique tourne.', onWin, onTrouble, place, onTick, advise }) {
+export function rhythmGame({ later, kinds, anySound = false, hint, cells, guide, model, ready, listenText, playText = 'À toi ! La musique tourne.', onWin, onTrouble, place, onTick, advise }) {
   const status = h('p', { class: 'adv-ask', 'aria-live': 'polite' });
   const word = h('p', { class: 'coups-mot', 'aria-live': 'polite' });
   const lights = h('div', { class: 'coups-tours', 'aria-hidden': 'true' });
@@ -334,7 +336,7 @@ export function rhythmGame({ later, kinds, hint, cells, guide, model, ready, lis
     if (lap.mode === 'play') open(lap);
     const x = (tap.t - loop.delay) / lap.pulse;
     // Un premier avis tout de suite ; il est précisé à la fin du tour.
-    const near = Math.min(...onsets.filter((o) => o.kind === kind).map((o) => Math.abs(((x - o.i + lap.steps * 1.5) % lap.steps) - lap.steps / 2))) * lap.pulse;
+    const near = Math.min(...onsets.filter((o) => anySound || o.kind === kind).map((o) => Math.abs(((x - o.i + lap.steps * 1.5) % lap.steps) - lap.steps / 2))) * lap.pulse;
     tap.mark = line.mark(x, quality(near, tolerance()), kind);
     const step = ((Math.round(x) % lap.steps) + lap.steps) % lap.steps;
     return { step, good: near <= tolerance() };
@@ -342,7 +344,7 @@ export function rhythmGame({ later, kinds, hint, cells, guide, model, ready, lis
 
   /** Remet les marques d'un tour à leur vraie place, et montre les coups oubliés. */
   function settle(lap, r) {
-    lap.taps.forEach((tap, k) => tap.mark?.move((tap.t - r.offset) / lap.pulse, r.swapped.includes(k) ? 'autre' : quality(r.devs[k], tolerance())));
+    lap.taps.forEach((tap, k) => tap.mark?.move((tap.t - r.offset) / lap.pulse, !anySound && r.swapped.includes(k) ? 'autre' : quality(r.devs[k], tolerance())));
     onsets.forEach((_, i) => (r.missed.includes(i) ? line.miss(i) : line.got(i)));
   }
   function learn(r) {
@@ -350,6 +352,7 @@ export function rhythmGame({ later, kinds, hint, cells, guide, model, ready, lis
     sure = true;
   }
   const verdict = (text, cls = '') => { word.textContent = fr(text); word.className = `coups-mot ${cls}`; animate(word, 'pop'); };
+  const compare = (lap, options) => judgeLap(targets(lap), lap.taps, { length: lap.steps * lap.pulse, tolerance: tolerance(), guess: loop.delay, range: range(), anySound, ...options });
   const range = () => (sure && bad < 2 ? [loop.delay - 0.11, loop.delay + 0.11] : [-0.12, 0.35]);
   function drawLights() {
     const need = round.need ?? 2;
@@ -367,7 +370,7 @@ export function rhythmGame({ later, kinds, hint, cells, guide, model, ready, lis
   }
   function judge(lap) {
     if (silent(lap)) return;
-    const r = judgeLap(targets(lap), lap.taps, { length: lap.steps * lap.pulse, tolerance: tolerance(), guess: loop.delay, range: range() });
+    const r = compare(lap);
     settle(lap, r);
     if (r.ok) {
       learn(r);
@@ -375,18 +378,18 @@ export function rhythmGame({ later, kinds, hint, cells, guide, model, ready, lis
       bad = 0;
       good++;
       drawLights();
-      verdict(pick(GOOD), 'bien');
+      verdict(r.swapped.length ? 'Bon rythme ! Et avec les deux sons, fort et léger ?' : pick(GOOD), 'bien');
       if (good >= (round.need ?? 2)) win();
       return;
     }
-    if (warm && !r.extra.length && !r.swapped.length) { warm = false; verdict('C’est parti, on continue !'); return; }
+    if (warm && !r.extra.length && (anySound || !r.swapped.length)) { warm = false; verdict('C’est parti, on continue !'); return; }
     warm = false;
     errors++;
     const special = advise?.(r, lap, round);
     verdict(advice(r));
-    trouble(special ?? (r.swapped.length ? 'Le rythme est bon ! Mais un coup s’est trompé de son.' : null));
+    trouble(special ?? (!anySound && r.swapped.length ? 'Le rythme est bon ! Mais un coup s’est trompé de son.' : null));
   }
-  const advice = (r) => (r.swapped.length && !r.missed.length && !r.extra.length ? 'Bon rythme, mais pas le bon son !'
+  const advice = (r) => (!anySound && r.swapped.length && !r.missed.length && !r.extra.length ? 'Bon rythme, mais pas le bon son !'
     : r.extra.length && r.missed.length ? 'Presque ! Regarde où tes coups sont tombés.'
       : r.extra.length > 1 ? `${r.extra.length} coups de trop : on ne tape pas sur les vides.`
         : r.extra.length ? 'Un coup de trop !'
@@ -402,13 +405,13 @@ export function rhythmGame({ later, kinds, hint, cells, guide, model, ready, lis
   function check(lap) {
     alone = [];
     if (silent(lap)) { ghosts = 0; return; }
-    const r = judgeLap(targets(lap), lap.taps, { length: lap.steps * lap.pulse, tolerance: tolerance(), guess: loop.delay, range: range() });
+    const r = compare(lap);
     settle(lap, r);
     if (r.ok) learn(r);
     verdict(r.ok ? 'Bien calé !' : 'Écoute le tambour, et pose-toi dessus.', r.ok ? 'bien' : '');
   }
   function judgeAlone(lap) {
-    const r = judgeLap(targets(lap), lap.taps, { length: lap.steps * lap.pulse, tolerance: Math.min(lap.pulse * 0.36, 0.14 + 0.02 * alone.length + 0.03 * Math.min(help, 2)), guess: loop.delay, range: [loop.delay, loop.delay] });
+    const r = compare(lap, { tolerance: Math.min(lap.pulse * 0.36, 0.14 + 0.02 * alone.length + 0.03 * Math.min(help, 2)), range: [loop.delay, loop.delay] });
     alone.push(r);
     if (!lap.last) return;
     // Le tambour revient : on découvre où les coups sont tombés.
@@ -500,15 +503,48 @@ export function rhythmGame({ later, kinds, hint, cells, guide, model, ready, lis
   };
 }
 
+// ---------- Taper : au doigt, à la souris, au clavier ----------
+// Les touches sont repérées par leur place (e.code) : les mêmes doigts sur un clavier français, anglais ou japonais.
+const letters = (list) => [...list].map((c) => `Key${c}`);
+const LEFT_HAND = [...letters('QWERTASDFGZXCVB'), 'ArrowLeft'];
+const RIGHT_HAND = [...letters('YUIOPHJKLNM'), 'Semicolon', 'Comma', 'ArrowRight'];
+
+/**
+ * Les touches d'un jeu de rythme. Un son : la barre d'espace, une lettre, une flèche, tout marche.
+ * Deux sons : une main chacun, le premier à gauche (et sur la barre d'espace), le second à droite.
+ * @param {(key:string, fn:(e:KeyboardEvent) => void) => void} key  api.key
+ */
+export function rhythmKeys(key, first, second = first) {
+  const once = (fn) => (e) => { if (!e.repeat) fn(e); };
+  for (const k of [' ', ...LEFT_HAND]) key(k, once(first));
+  for (const k of RIGHT_HAND) key(k, once(second));
+  if (second === first) for (const k of ['ArrowUp', 'ArrowDown']) key(k, once(first));
+}
+/** Le rappel des touches, caché sur les écrans sans clavier ni souris. */
+export const keyHint = (text = 'Au clavier : la barre d’espace, ou n’importe quelle lettre') => h('p', { class: 'kbd-hint muted' }, fr(text));
+
 /** Le gros bouton rond. L'écoute se fait au toucher (pointerdown), sans attendre que le doigt se lève. */
-export function tapPad({ icon, emoji, label = 'Tape ici', cls = '', onHit }) {
-  const el = h('button', { class: `tap-pad ${cls}`, type: 'button' }, icon ? h('span', { class: 'tap-icon', html: icon }) : emoji || '🥁', h('small', {}, label));
+export function tapPad({ icon, emoji, label = 'Tape ici', cls = '', kbd, onHit }) {
+  const el = h('button', { class: `tap-pad ${cls}`, type: 'button' }, icon ? h('span', { class: 'tap-icon', html: icon }) : emoji || '🥁', h('small', {}, label), kbd && h('span', { class: 'kbd', 'aria-hidden': 'true' }, kbd));
   let byKey = -1000;
   const hit = () => { animate(el, 'hit'); onHit(); };
-  el.addEventListener('pointerdown', (e) => { e.preventDefault(); hit(); });
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!e.button) hit(); });
   // Clavier (Entrée) et lecteurs d'écran : un clic sans doigt ni souris.
   el.addEventListener('click', (e) => { if (e.detail === 0 && performance.now() - byKey > 600) hit(); });
-  return { el, ready: (on) => el.classList.toggle('ready', on), key(e) { if (e.repeat) return; byKey = performance.now(); hit(); } };
+  return { el, hit, ready: (on) => el.classList.toggle('ready', on), key(e) { if (e.repeat) return; byKey = performance.now(); hit(); } };
+}
+
+/**
+ * Deux boutons pour un rythme à deux sons : le grand frappe fort, le petit léger.
+ * À la souris, le clic droit frappe léger sans avoir à viser.
+ * @param {{icon?:string, emoji?:string, labels?:[string, string], onHit:(kind:'fort'|'leger') => void}} options
+ */
+export function tapPair({ icon, emoji, labels = ['Fort', 'Léger'], onHit }) {
+  const [strong, light] = [['fort', 'F'], ['leger', 'J']].map(([kind, kbd], i) => tapPad({ icon, emoji, label: labels[i], cls: kind, kbd, onHit: () => onHit(kind) }));
+  const el = h('div', { class: 'tap-paire' }, strong.el, light.el);
+  el.addEventListener('pointerdown', (e) => { if (e.button === 2) light.hit(); });
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+  return { el, ready(on) { strong.ready(on); light.ready(on); }, strong: strong.key, light: light.key };
 }
 
 /** Les ronds d'un rythme à un seul son, avec un peu d'air entre les groupes. */
