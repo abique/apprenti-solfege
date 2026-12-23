@@ -135,7 +135,7 @@ C'est un chapeau de travail, contre le soleil, fait de fibres tressées et de cu
 | Sona Jobarteh, son école en Gambie, la transmission de père en fils | CBS News : <https://www.cbsnews.com/news/sona-jobarteh-kora-60-minutes> ; <https://en.wikipedia.org/wiki/Sona_Jobarteh> |
 | Djembé : trois frappes et leurs hauteurs, dununs | <https://en.wikipedia.org/wiki/Djembe> ; université Duke : <https://today.duke.edu/2024/12/meaningful-sounds-djembe-drum> |
 | Sosso-Bala : vingt lames, Nyagassola, la famille Dökala, Soumaoro Kanté, les deux récits de son origine | UNESCO : <https://ich.unesco.org/en/RL/cultural-space-of-sosso-bala-00009> |
-| Balafon : sept marches presque égales, membranes qui grésillent | World Music Instrument Collection : <https://wmic.net/?p=8148> ; Grinnell College : <https://omeka-s.grinnell.edu/s/MusicalInstruments/item/2684> |
+| Balafon : sept marches presque égales, membranes qui grésillent | World Music Instrument Collection : <https://wmic.net/?p=8148> ; Grinnell College : <https://omeka-s.grinnell.edu/s/MusicalInstruments/item/2684> (lus en résumé de recherche seulement) |
 | Ensemble éwé, gankogui, trois contre deux | <https://en.wikipedia.org/wiki/Ewe_drumming> |
 | La cloche 2 + 2 + 1 + 2 + 2 + 2 + 1, et l'importance du trois contre deux | David Locke, *Music Theory Online* 16.4 (2010) : <https://mtosmt.org/issues/mto.10.16.4/mto.10.16.4.locke.php> |
 | Le même motif ailleurs en Afrique et à Cuba | <https://en.wikipedia.org/wiki/Bell_pattern> |
