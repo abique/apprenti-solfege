@@ -806,6 +806,7 @@ function tibetCourbe(api, spec, level) {
     const r = judgeEnd(points(), cut, trace.filter(([x]) => x >= cut - 0.02), room);
     if (r.ok) { win(); return; }
     bad++;
+    status.textContent = fr('On réécoute la fin…');
     api.bad(bad > 1 ? spec.finishHelp : r.higher ? 'Joli chemin ! Mais la vraie fin est plus grave. Réécoute-la.' : 'Joli chemin ! Mais la vraie fin est plus aiguë. Réécoute-la.');
     api.later(() => { again(); drawLine(); listen(); }, 1500);
   }
