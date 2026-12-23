@@ -1,7 +1,7 @@
 // Aventure « Les pirates du Tourneboule » : un équipage farfelu a caché son trésor, une chanson, sur une île… qui se promène.
 // Chaque escale lui rend un secret de la chanson, jusqu'au grand refrain. Personnages, dessins, paroles et mélodies sont
 // inventés pour l'appli. Les faits et leurs sources sont dans docs/aventures/pirates.md.
-import { sail, SAILS, ship, sock, SHANTY, WORDS } from './kits/pirates.js';
+import { ship, sock, WORDS } from './kits/pirates.js';
 import { tune, hits, join, loop, swell } from './score.js';
 
 const INK = '#3b3355';
