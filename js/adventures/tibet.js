@@ -125,7 +125,7 @@ const COLORS = { trompes: '#c9824a', courbes: '#c0627a', toit: '#8a6fae', pont: 
 const COMPOSE = {
   type: 'compose', slots: 3, shape: [0, 1, 2, 0], pulse: 0.5, tonic: RE, preview: 'lingbu',
   start: 'Écris la fin de la musique du matin !',
-  slotNames: [['Le départ', 'il reviendra à la fin'], ['Le chemin', 'on s’éloigne'], ['Le grand ciel', 'le plus loin possible']],
+  slotNames: [['Le départ', 'il reviendra'], ['Le chemin', 'on s’éloigne'], ['Le grand ciel', 'le plus loin possible']],
   ask: 'Choisis trois phrases. Après le grand ciel, tout se tait un moment… puis la première phrase revient, et c’est la fin.',
   hint: 'Le nuage attend encore la fin… La première phrase revient tout au bout : touche la case Le départ pour la vider, et choisis une carte 🏠, qui finit sur Ré.',
   praise: 'Chut… Il a écouté jusqu’au bout. Et il s’en va, sur la pointe des pieds !',

@@ -953,7 +953,7 @@ const css = `
 
 /* Le rouleau : dessiné à l'encre pâle ; chaque étape réussie lui rend un peu de ses couleurs. */
 .chine-teinte { opacity: 0; transition: opacity 1.6s ease-in; }
-.adv-map.finished .chine-teinte, .adv-card-art.finished .chine-teinte, .adv-main:has(.adv-award) .chine-teinte, .adv-card-art .chine-t1, .adv-card-art .chine-t2 { opacity: 1; }
+.adv-map.finished .chine-teinte, .adv-card-art.finished .chine-teinte, .adv-main:has(.adv-award) .chine-teinte, .adv-scene-art.reussie .chine-teinte, .adv-card-art .chine-t1, .adv-card-art .chine-t2 { opacity: 1; }
 ${[1, 2, 3, 4, 5, 6].map((i) => `.adv-map:has(.adv-node:nth-of-type(${i}).done) .chine-t${i} { opacity: 1; }`).join('\n')}
 
 /* Défi des chiffres : une feuille de papier, et le code. */

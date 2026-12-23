@@ -236,7 +236,7 @@ export function renderAdventureStep({ app, navigate, onCleanup }, adv, step) {
   };
   /** Le décor, avec le personnage et le compagnon. */
   const sceneBox = (whoMood = 'happy') => h('div', { class: 'adv-scene' },
-    h('div', { class: 'adv-scene-art', html: step.scene }),
+    h('div', { class: `adv-scene-art${replay ? ' reussie' : ''}`, html: step.scene }),
     h('div', { class: 'adv-actor friend idle-bob', html: companionSVG(p, { mood: 'happy', size: '100%' }) }),
     h('div', { class: 'adv-actor who idle-bob', html: creatureSVG(who, { mood: whoMood, size: '100%' }) }));
 

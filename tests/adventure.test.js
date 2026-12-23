@@ -127,6 +127,7 @@ test('aventures : chaque étape est complète et jouable à tous les niveaux', (
       assert.match(creatureSVG(s.who.creature), /^<svg/);
       const d = s.discover;
       assert.ok(d.title && d.text && d.truth && d.legend, `${where} : découverte`);
+      if (d.pads) assert.ok(d.pads.text, `${where} : consigne de l’essai libre`);
       d.demos.forEach((x) => checkScore(x.score, `${where} « ${x.label} »`));
       assert.ok(d.demos[s.souvenir.listen ?? 0]);
 

@@ -439,7 +439,7 @@ function sentierTour(api, spec, level) {
     ...face((mood) => companionSVG(api.profile, { mood, size: '100%' })), h('small', {}, 'Tape ici'));
   const her = h('div', { class: 'tour-rond elle', 'aria-hidden': 'true' }, ...face((mood) => creatureSVG(spec.who, { mood, size: '100%' })), h('small', {}, spec.who.name));
   const row = (who, name) => {
-    const cells = Array.from({ length: count }, () => h('span', { class: 'pas' }));
+    const cells = Array.from({ length: count }, () => h('span', { class: 'tour-pas' }));
     const box = h('div', {}, cells);
     return { cells, box, el: h('div', { class: `tour-piste ${who}` }, h('strong', {}, name), box) };
   };
@@ -570,14 +570,14 @@ const css = `
 .tour-piste strong { font-size: 0.95rem; }
 .tour-piste.retour { background: none; padding-top: 0; padding-bottom: 0; }
 .tour-piste > div:not(.coups) { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; justify-items: center; align-items: center; }
-.pas { width: min(100%, 34px); aspect-ratio: 1; border-radius: 50%; border: 3px solid transparent; display: grid; place-items: center; }
-.pas::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #c9cfe6; }
-.pas.plein { background: #8fa3e0; border-color: #6f86cf; }
-.pas.plein::before { display: none; }
-.moi .pas.plein { background: #fff; border: 3px dashed var(--c); }
-.moi .pas.pose { background: var(--c); border-style: solid; }
-.pas.glisse { background: #ffd9df; border: 3px solid #ff8fa0; }
-.pas.now { outline: 4px solid var(--ink); outline-offset: 1px; }
+.tour-pas { width: min(100%, 34px); aspect-ratio: 1; border-radius: 50%; border: 3px solid transparent; display: grid; place-items: center; }
+.tour-pas::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #c9cfe6; }
+.tour-pas.plein { background: #8fa3e0; border-color: #6f86cf; }
+.tour-pas.plein::before { display: none; }
+.moi .tour-pas.plein { background: #fff; border: 3px dashed var(--c); }
+.moi .tour-pas.pose { background: var(--c); border-style: solid; }
+.tour-pas.glisse { background: #ffd9df; border: 3px solid #ff8fa0; }
+.tour-pas.now { outline: 4px solid var(--ink); outline-offset: 1px; }
 @media (max-width: 480px) { .tour-piste { grid-template-columns: 60px 1fr; padding: 6px; gap: 4px; } .tour-piste strong { font-size: 0.82rem; } }
 
 /* L'air du vent descend comme un escalier : ici, les cases vont de la plus haute à la plus basse (à l'envers de la pyramide). */
