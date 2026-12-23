@@ -33,7 +33,7 @@ Tenue : un masque de renard (きつねのおめん) porté sur le côté de la t
 - Koto : 13 cordes, chevalets mobiles, venu de Chine à l'époque de Nara : Bibliothèque nationale de la Diète, <https://www.ndl.go.jp/kaleido/e/entry/24/> ; Stanford SPICE, <https://spice.fsi.stanford.edu/docs/124> ; Senzoku Gakuen, <https://www.senzoku-online.jp/traditional/English/contents/01-koto.html>
 - Le koto comparé à un dragon (tête 竜頭, queue 竜尾) : ville de Toyonaka et Osaka College of Music, <https://www.city.toyonaka.osaka.jp/joho/shoukai/miryoku/osakakansaibanpaku/osakaweek.files/so.pdf>
 - La carpe et la cascade, les koinobori : JAANUS, <https://aisf.or.jp/~jaanus/deta/k/koinotakinobori.htm>
-- « Sakura Sakura », air traditionnel (日本古謡) en hirajōshi : plan de cours, centre d'éducation d'Osaka, <https://www.osaka-c.ed.jp/category/plan/pdf/23_B_02_005_01.pdf> ; époque d'Edo, recueil de koto de 1888, gamme Mi Fa La Si Do : <https://en.wikipedia.org/wiki/Sakura_Sakura>. La mélodie a été notée de mémoire, sans partition sous les yeux : à vérifier à l'oreille.
+- « Sakura Sakura », air traditionnel (日本古謡) en hirajōshi : plan de cours, centre d'éducation d'Osaka, <https://www.osaka-c.ed.jp/category/plan/pdf/23_B_02_005_01.pdf> ; époque d'Edo, recueil de koto de 1888, gamme Mi Fa La Si Do : <https://en.wikipedia.org/wiki/Sakura_Sakura>. Jouée en entier (14 mesures), vérifiée note par note sur la partition : <https://en.wikipedia.org/wiki/File:Sakura.song.png>
 
 ### Taiko et kappa
 - Syllabes don, doko, ka, kara, su : <https://saltfie.github.io/intro-to-taiko/modules/kuchishoga/syllables> (cours d'un club de taiko, pas une institution)
