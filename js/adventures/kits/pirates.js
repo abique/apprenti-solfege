@@ -519,8 +519,6 @@ function pirateVoile(api, spec, level) {
     reply.textContent = fr(s.reply);
     game.grid.classList.toggle('longue', s.pulls.length > 8);
     game.start({ name: s.name, pulse: spec.pulse[level], need: 2, examples: 1, steps: [...s.pulls].map((c) => (c === 'X' ? { strong: true } : null)) });
-    // Petit écran : on descend juste assez pour voir le bouton, sans rien faire s'il est déjà visible.
-    api.later(() => pad.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 700);
   };
 
   api.panel.replaceChildren(
@@ -734,7 +732,7 @@ const css = `
 .pads-pirateChoeur .pad-body::before { content: ''; position: absolute; left: -4%; right: -4%; top: -12%; height: 36%; border-radius: 60% 60% 18% 18% / 90% 90% 14% 14%; background: radial-gradient(circle, #fff 0 24%, transparent 27%) 0 0 / 10px 10px, var(--c); border: 3px solid color-mix(in srgb, var(--c) 65%, #3b3355); }
 .pads-pirateChoeur .pad.lit .pad-body { animation: pirateOh .45s; }
 @keyframes pirateOh { 35% { transform: translateY(-7px) scale(1.08); } }
-.pads-concertina { --r: 23px; gap: 0; padding-inline: 16px; align-items: stretch; filter: drop-shadow(0 4px 0 rgba(90, 40, 30, .25)); }
+.pads-concertina { --r: 23px; gap: 0; padding-inline: 16px; align-items: stretch; }
 .pads-concertina .pad { max-width: none; }
 .pads-concertina .pad-body {
   position: relative; height: 118px; margin-bottom: 8px; border-block: 7px solid #6d3f1e;

@@ -497,6 +497,8 @@ export function rhythmGame({ later, kinds, anySound = false, hint, cells, guide,
       round = next;
       good = bad = help = idle = errors = 0;
       onsets = round.steps.flatMap((s, i) => (s ? [s.kind, ...(s.also ? [s.also] : [])].map((kind) => ({ i, kind })) : []));
+      // Petit écran : on descend juste assez pour voir les boutons, sans rien faire s'ils sont déjà visibles.
+      later(() => button.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 700);
       boxes = cells(round);
       boxes.forEach((b, i) => { b.from = Number(b.dataset.from ?? i); b.to = Number(b.dataset.to ?? i + 1); });
       if (place) place(boxes, round); else grid.replaceChildren(...boxes);

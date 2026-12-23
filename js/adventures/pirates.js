@@ -283,7 +283,7 @@ export default {
   },
   bag: 'Dans la malle du Tourneboule',
   replayLabel: '🏴 Écouter ta chanson',
-  reward: { accessory: 'pirateTricorne', name: 'le tricorne de rechange', text: 'Le capitaine en avait un deuxième, sous la soupière. Il est à {ami}, avec son foulard à pois !' },
+  reward: { accessory: 'pirateTricorne', name: 'Tricorne de rechange', text: 'Le capitaine en avait un deuxième, sous la soupière. Il est à {ami}, avec son foulard à pois !' },
   map: `<svg viewBox="0 0 680 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
 <rect width="680" height="340" fill="#8fd4ec"/>${sea(66, '#79c9e8', { len: 60, amp: 6 })}${sea(150, '#62bbe0', { len: 70, amp: 7, from: -20 })}${sea(238, '#4eaad6', { len: 80, amp: 8, from: -34 })}
 ${ripples([[24, 40], [150, 30], [300, 44], [494, 26], [262, 176], [352, 212], [150, 306], [612, 252], [452, 296], [24, 196], [656, 60]])}
@@ -321,9 +321,9 @@ ${rope('M366 66Q392 128 396 184')}${[208, 202, 196, 190].map((y) => rope(`M366 $
           { label: 'Le couplet entier', score: suite(0.22, [32, VERSE(0)], [32, VERSE(1)]) },
         ],
         pads: { instrument: 'pirateChoeur', midis: [60, 62, 64, 67, 69, 72], text: 'Fais chanter l’équipage ! Essaie « Hisse et ho, Tourneboule » : Mi Sol La, Sol Ré Do.' },
-        truthTitle: 'Et les vrais pirates ?',
+        truthTitle: '🔎 Et les vrais pirates ?',
         truth: 'Les vrais pirates étaient des voleurs, et ça n’avait rien de drôle. Ils forçaient même des musiciens à jouer pour eux ! Dans les règles attribuées à un équipage de 1720, les musiciens avaient tout de même un jour de repos par semaine. Les chants pour tirer sur les cordes, eux, datent surtout des grands voiliers de commerce, au XIXe siècle. Beaucoup viennent des chants des travailleurs noirs d’Amérique et des Antilles.',
-        legendTitle: 'La carte et sa croix',
+        legendTitle: '🗺️ La carte et sa croix',
         legend: 'Une carte, une croix, un coffre dans le sable… Ça, ce sont surtout les romans qui l’ont inventé ! Les vrais pirates partageaient tout de suite ce qu’ils avaient pris : souvent du tissu, du cacao ou de la nourriture.',
       },
       challenge: {
@@ -358,7 +358,7 @@ ${bottle(256, 208, 1.05, -14)}${bottle(420, 214, 1.1, 10, '#bfe0f2')}${bottle(30
         ],
         pads: { instrument: 'concertina', midis: [57, 59, 60, 62, 64, 65, 67], text: 'De gauche à droite : A, B, C, D, E, F, G. Joue ABBA, puis BEC : Si Mi Do !' },
         truth: 'En Allemagne, Si bémol s’appelle B et Si s’appelle H : Jean-Sébastien Bach pouvait donc signer en quatre notes, B\u00a0A\u00a0C\u00a0H ! Et la plus vieille bouteille à message retrouvée a été jetée d’un voilier allemand le 12 juin 1886, pour étudier les courants. Une promeneuse l’a trouvée sur une plage d’Australie en 2018.',
-        legendTitle: 'Le déboucheur de la reine',
+        legendTitle: '🍾 Le déboucheur de la reine',
         legend: 'On raconte que la reine Élisabeth Ire d’Angleterre avait nommé un « déboucheur officiel » des bouteilles trouvées en mer. C’est sans doute une invention : on trouve ce métier dans un roman de Victor Hugo. Dommage, il a l’air amusant !',
       },
       challenge: {
@@ -397,7 +397,7 @@ ${sea(214, '#2f95ae', { bottom: 240, len: 66, amp: 11, from: -10 })}${ripples([[
           ] } },
         ],
         pads: { instrument: 'sifflet', midis: [60, 62, 64, 65, 67, 69, 71, 72], text: 'Prends ton élan : Sol La Si… DO ! Puis essaie Do tout seul, sans élan.' },
-        truthTitle: 'La cloche du bord',
+        truthTitle: '🔔 La cloche du bord',
         truth: 'Sur les grands voiliers, on mesurait le temps avec un sablier d’une demi-heure. Chaque fois qu’on le retournait, on sonnait la cloche : un coup, puis deux… jusqu’à huit, au bout de quatre heures. On les sonnait deux par deux, ding-ding, ding-ding, pour compter sans se tromper.',
         legend: 'Dans les vieux récits du Nord, les vagues sont neuf sœurs : les filles d’Ægir, le géant de la mer, et de Rán. Chacune a un nom, comme Kólga, la froide, ou Dúfa.',
       },
