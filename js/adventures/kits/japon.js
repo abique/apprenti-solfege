@@ -9,6 +9,7 @@ import { filter, gain, noise, osc, playInstrument, plucked, pluckSamples, voice 
 import { bed, between, calls } from '../../ambience.js';
 import { freqOfMidi } from '../../music.js';
 import { animate, fr, h, shuffle } from '../../ui.js';
+import { japonFue, shakuhachi } from './japon-flutes.js';
 
 // ---------- Cordes ----------
 const STRINGS = {
@@ -102,60 +103,6 @@ const shami = (sawari) => (midi, { dur = 0.6, vel = 0.75, to = midi, ...opts } =
     add.node(lp, sg, kg);
   });
 };
-
-// ---------- Flûtes de bambou ----------
-/**
- * air : force du souffle ; scoop : la note part d'un peu plus bas (centièmes de ton) ; yuri : ampleur du vibrato, qui
- * n'arrive que sur les notes longues ; parts : harmoniques ; attack : douceur du début.
- */
-const bamboo = ({ air, scoop, yuri, parts, attack, level }) => (midi, { dur = 0.9, vel = 0.75, to = midi, ...opts } = {}) => {
-  const f = freqOfMidi(midi);
-  dur = Math.max(0.14, dur);
-  return voice(opts, dur + 0.4, (c, t0, env, add) => {
-    const amp = vel * level;
-    env.gain.setValueAtTime(0.0001, t0);
-    env.gain.linearRampToValueAtTime(amp * 0.85, t0 + attack);
-    env.gain.linearRampToValueAtTime(amp, t0 + Math.max(attack + 0.02, dur * 0.45));
-    env.gain.setTargetAtTime(amp * 0.7, t0 + Math.max(attack + 0.03, dur * 0.6), 0.2);
-    env.gain.setTargetAtTime(0, t0 + dur, 0.07);
-    const vib = osc(c, 'sine', 4.6);
-    const vibAmt = gain(c, 0);
-    vibAmt.gain.setValueAtTime(0, t0 + 0.45);
-    vibAmt.gain.linearRampToValueAtTime(yuri, t0 + 1.3);
-    vib.connect(vibAmt);
-    add.source(vib);
-    add.node(vibAmt);
-    for (const [k, a] of parts) {
-      const o = osc(c, 'sine', f * k);
-      o.detune.setValueAtTime(-scoop, t0);
-      o.detune.linearRampToValueAtTime(0, t0 + 0.09);
-      if (to !== midi) {
-        o.detune.setValueAtTime(0, t0 + dur * 0.35);
-        o.detune.linearRampToValueAtTime((to - midi) * 100, t0 + dur * 0.65);
-      }
-      vibAmt.connect(o.detune);
-      const g = gain(c, a);
-      o.connect(g).connect(env);
-      add.source(o);
-      add.node(g);
-    }
-    // Le souffle : un « fff » bien net au départ, puis un filet d'air qui reste dans le son.
-    const breath = noise(c);
-    const near = filter(c, 'bandpass', f * 2, 1.6);
-    const high = filter(c, 'bandpass', 4200, 0.7);
-    const bg = gain(c, 0);
-    bg.gain.setValueAtTime(air * 1.6, t0);
-    bg.gain.setTargetAtTime(air * 0.34, t0 + 0.05, 0.07);
-    const hg = gain(c, 0.35);
-    breath.connect(near).connect(bg).connect(env);
-    breath.connect(high).connect(hg).connect(bg);
-    add.source(breath);
-    add.node(near, high, bg, hg);
-  });
-};
-const shakuhachi = bamboo({ air: 0.62, scoop: 70, yuri: 22, attack: 0.07, level: 0.27, parts: [[1, 1], [2, 0.3], [3, 0.12], [4, 0.04]] });
-/** Shinobue : la petite flûte de travers des fêtes, claire et légère. */
-const japonFue = bamboo({ air: 0.24, scoop: 30, yuri: 9, attack: 0.03, level: 0.2, parts: [[1, 1], [2, 0.38], [3, 0.2], [4, 0.09], [5, 0.04]] });
 
 // ---------- Tambours et petits chocs ----------
 /** Un petit choc de bois : quelques fréquences qui s'éteignent très vite, et un peu de bruit. */

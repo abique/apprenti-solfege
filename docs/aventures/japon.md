@@ -43,6 +43,7 @@ Tenue : un masque de renard (きつねのおめん) porté sur le côté de la t
 
 ### Shakuhachi, ma, shishi-odoshi, grue
 - Cinq trous, taille et nom, komusō : Senzoku Gakuen, <https://www.senzoku-online.jp/traditional/English/contents/03-shaku8.html> ; Ré et Fa mesurés : UNSW, <https://www.phys.unsw.edu.au/music/flute/shakuhachi/RLsoundclips.html> ; Ré Fa Sol La Do Ré : <https://en.wikipedia.org/wiki/Shakuhachi>
+- Le jeu du shakuhachi (départ un demi-ton plus bas, doigt qui frappe un trou, balancement irrégulier de la tête, souffle de vent), suivi par le son de `js/adventures/kits/japon-flutes.js` : Ethnomusicology Review, UCLA, <https://ethnomusicologyreview.ucla.edu/node/1036> ; le dosage des harmoniques et du souffle est réglé par calcul, pas d'après un enregistrement.
 - Le ma, avec l'exemple du shakuhachi : New Music USA, <https://newmusicusa.org/nmbx/elements-of-japanese-music/>
 - Shishi-odoshi : ville de Kyoto, <https://kyoto.travel/en/destinations/shisendo-temple/>
 - « Deux grues se répondent » est une mélodie inventée ; l'idée des trilles qui imitent les grues vient du répertoire (Tsuru no Sugomori) : <https://komuso.com/pieces/pieces.pl?piece=2218>
