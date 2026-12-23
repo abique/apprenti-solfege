@@ -623,7 +623,7 @@ const css = `
 @media (max-width: 480px) { .tour-piste { grid-template-columns: 60px 1fr; padding: 6px; gap: 4px; } .tour-piste strong { font-size: 0.82rem; } }
 
 /* L'air du vent descend comme un escalier : ici, les cases vont de la plus haute à la plus basse (à l'envers de la pyramide). */
-.adv-step[style*="--c:#e0685a"] .slots.stepped .slot { min-height: calc(198px - var(--s) * 38px); }
+[data-step="amerique/aurore"] .slots.stepped .slot { min-height: calc(198px - var(--s) * 38px); }
 
 /* Sur la carte, chaque paysage retrouve ses couleurs dès que sa voix est revenue. */
 ${[1, 2, 3, 4, 5, 6].map((n) => `.adv-map:has(> .adv-node:nth-of-type(${n}).done) .sentier-gris-${n}`).join(', ')} { display: none; }

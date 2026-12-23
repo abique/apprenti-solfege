@@ -1046,6 +1046,10 @@ input[type="range"] { accent-color: var(--lav); width: min(320px, 100%); height:
   .slots.stepped .slot { padding: 6px 1px; border-width: 2px; overflow-wrap: normal; }
   .slots.stepped .slot strong { font-size: 0.8rem; }
   .slots.stepped .slot small { font-size: 0.66rem; }
+  /* Six cases tiennent aussi sur un téléphone. */
+  .slots.stepped[style*="--n:6"] { gap: 2px; }
+  .slots.stepped[style*="--n:6"] .slot strong { font-size: 0.72rem; }
+  .slots.stepped[style*="--n:6"] .slot small { font-size: 0.6rem; }
 }
 .phrase-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 520px) { .phrase-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

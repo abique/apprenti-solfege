@@ -535,29 +535,29 @@ const css = `
 .biblio-planete.on .biblio-astre { opacity: 1; filter: none; }
 
 /* La dernière étape se compose dans un livre ouvert : à droite, tout est écrit à l'envers. */
-.adv-step[style*="#a6485f"] .slots.stepped {
+[data-step="bibliotheque/musique"] .slots.stepped {
   align-items: stretch; gap: 6px; padding: 14px 10px; border: 7px solid #a6485f; border-radius: 16px;
   background: linear-gradient(90deg, #fffaf0 44%, #ecd6ab 49.2%, #b98a5c 49.8% 50.2%, #ecd6ab 50.8%, #fffaf0 56%);
 }
-.adv-step[style*="#a6485f"] .slots.stepped .slot { min-height: 112px; border-radius: 12px; background: rgba(255, 255, 255, .7); }
-.adv-step[style*="#a6485f"] .slots.stepped .slot.full { background: color-mix(in srgb, var(--c) 26%, white); }
-.adv-step[style*="#a6485f"] .slots.stepped .slot:nth-child(3) { margin-right: 8px; }
-.adv-step[style*="#a6485f"] .slots.stepped .slot:nth-child(4) { margin-left: 8px; }
-.adv-step[style*="#a6485f"] .slot.repeat { opacity: .85; }
-.adv-step[style*="#a6485f"] .slot.repeat strong { transform: scaleX(-1); }
-.adv-step[style*="#a6485f"] .slots.stepped .slot.repeat small { font-size: 0; }
-.adv-step[style*="#a6485f"] .slot.repeat small::after { content: 'à l’envers'; font-size: .78rem; }
+[data-step="bibliotheque/musique"] .slots.stepped .slot { min-height: 112px; border-radius: 12px; background: rgba(255, 255, 255, .7); }
+[data-step="bibliotheque/musique"] .slots.stepped .slot.full { background: color-mix(in srgb, var(--c) 26%, white); }
+[data-step="bibliotheque/musique"] .slots.stepped .slot:nth-child(3) { margin-right: 8px; }
+[data-step="bibliotheque/musique"] .slots.stepped .slot:nth-child(4) { margin-left: 8px; }
+[data-step="bibliotheque/musique"] .slot.repeat { opacity: .85; }
+[data-step="bibliotheque/musique"] .slot.repeat strong { transform: scaleX(-1); }
+[data-step="bibliotheque/musique"] .slots.stepped .slot.repeat small { font-size: 0; }
+[data-step="bibliotheque/musique"] .slot.repeat small::after { content: 'à l’envers'; font-size: .78rem; }
 @media (max-width: 520px) {
   .biblio-observatoire { padding: 10px; }
   .biblio-observatoire + .ex-tools { flex-wrap: nowrap; gap: 8px; }
   .biblio-observatoire + .ex-tools .btn { padding-inline: 14px; white-space: nowrap; }
-  .adv-step[style*="#a6485f"] .slots.stepped { gap: 2px; padding: 8px 3px; border-width: 4px; }
-  .adv-step[style*="#a6485f"] .slots.stepped .slot { padding: 4px 0; min-height: 96px; }
-  .adv-step[style*="#a6485f"] .slots.stepped .slot:nth-child(3) { margin-right: 4px; }
-  .adv-step[style*="#a6485f"] .slots.stepped .slot:nth-child(4) { margin-left: 4px; }
-  .adv-step[style*="#a6485f"] .slots.stepped .slot strong { font-size: .72rem; }
-  .adv-step[style*="#a6485f"] .slots.stepped .slot small { font-size: .6rem; }
-  .adv-step[style*="#a6485f"] .slot.repeat small::after { content: '⟵'; font-size: .95rem; }
+  [data-step="bibliotheque/musique"] .slots.stepped { gap: 2px; padding: 8px 3px; border-width: 4px; }
+  [data-step="bibliotheque/musique"] .slots.stepped .slot { padding: 4px 0; min-height: 96px; }
+  [data-step="bibliotheque/musique"] .slots.stepped .slot:nth-child(3) { margin-right: 4px; }
+  [data-step="bibliotheque/musique"] .slots.stepped .slot:nth-child(4) { margin-left: 4px; }
+  [data-step="bibliotheque/musique"] .slots.stepped .slot strong { font-size: .72rem; }
+  [data-step="bibliotheque/musique"] .slots.stepped .slot small { font-size: .6rem; }
+  [data-step="bibliotheque/musique"] .slot.repeat small::after { content: '⟵'; font-size: .95rem; }
 }
 `;
 

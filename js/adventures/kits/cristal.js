@@ -662,7 +662,5 @@ input.cristal-slider::-webkit-slider-runnable-track { height: 20px; border-radiu
 input.cristal-slider::-moz-range-track { height: 20px; border-radius: 10px; background: linear-gradient(90deg, #6f7fe0, #6fd0e8, #b794f0); }
 input.cristal-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 60px; height: 60px; margin-top: -20px; border-radius: 50%; border: 5px solid #fff; background: radial-gradient(circle at 34% 28%, #fff 0 12%, #a9e4ff 30%, #3f9fdc); box-shadow: 0 4px 12px rgba(40, 30, 90, 0.4); }
 input.cristal-slider::-moz-range-thumb { width: 50px; height: 50px; border-radius: 50%; border: 5px solid #fff; background: radial-gradient(circle at 34% 28%, #fff 0 12%, #a9e4ff 30%, #3f9fdc); box-shadow: 0 4px 12px rgba(40, 30, 90, 0.4); }
-/* Six cases pour le thème et ses variations : elles tiennent aussi sur un téléphone. */
-@media (max-width: 480px) { .slots.stepped[style*="--n:6"] { gap: 2px; } .slots.stepped[style*="--n:6"] .slot strong { font-size: 0.72rem; } .slots.stepped[style*="--n:6"] .slot small { font-size: 0.6rem; } }
 `,
 });

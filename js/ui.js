@@ -47,7 +47,7 @@ export function shuffle(arr) {
 /** Relance une animation CSS sur un élément. */
 export function animate(el, cls) {
   el.classList.remove(cls);
-  void el.offsetWidth;
+  el.getBoundingClientRect(); // aussi pour les dessins SVG, qui n'ont pas d'offsetWidth
   el.classList.add(cls);
 }
 

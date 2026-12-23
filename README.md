@@ -24,7 +24,17 @@ Le compagnon part en voyage sur une carte. À chaque étape : une **rencontre**,
 - **Le chaudron enchanté** : un village gaulois imaginaire, ses lutins, ses fées et ses menhirs. On y découvre le bourdon, la lyre, la question et la réponse, le rythme de gigue, les modes de Ré et de Sol, puis on compose son propre morceau. Personnages, dessins et mélodies sont originaux ; chaque étape sépare « C'est vrai ! » (archéologie, histoire) et « On raconte que… » (légendes). Aucune musique écrite par les Gaulois ne nous est parvenue : les airs sont inventés pour l'appli.
 - **Les mystères du Nil** : une nuit d'Égypte ancienne où le soleil refuse de se lever. On y découvre la harpe et l'arpège, le sistre et le rythme de la caravane (maqsoum, malfouf), la gamme « mystérieuse » (double harmonique : Do, Ré♭, Mi, Fa, Sol, La♭, Si), la lecture dans les deux sens, les nuances, puis on compose un morceau en pyramide (A B C B A). Là encore, tout est original, et l'appli dit clairement que la musique des pharaons ne nous est pas parvenue.
 
-Les instruments gagnés en aventure (lyre, flûte, harpe, luth) et la gamme mystérieuse deviennent jouables dans **Mémoire musicale**.
+- **La nuit des lanternes** (Japon) : la veille d'un matsuri, un coup de vent éteint les lanternes, qui ne brillent qu'en musique. Koto, taiko, shakuhachi, shamisen ; les gammes miyako-bushi et min'yō ; le « ma », ce silence qui compte autant que les notes ; et la mélodie traditionnelle « Sakura » en entier. Les mots japonais sont en kana, avec leur lecture.
+- **La bibliothèque enchantée** : les pages du Grand Livre de la musique sont blanches, ses notes sont parties jouer ailleurs. De rayon en rayon (poésie, science, art, légendes, astronomie, musique), on découvre la rime musicale, l'octave et la quinte sur une corde, la gamme par tons, le thème d'un personnage, le « trois contre deux », puis on écrit un morceau en miroir.
+- **Le bal des squelettes** : un bal de minuit plus drôle qu'effrayant, pour comprendre comment la musique fait frissonner, et comment elle rassure. Majeur et mineur, demi-tons, basse obstinée, suspense et silences, dissonance qui se pose, valse.
+- **Les voix du sentier** (Amérique du Nord) : le vent d'automne a emporté les voix de chaque paysage. Pulsation, flûte et gamme pentatonique, appel et réponse, tambour d'eau, jeu de chant à deux, mélodie en escalier. Chaque fait nomme le peuple dont il vient ; l'histoire et les airs sont inventés, et l'appli le dit.
+- **La Grèce des Muses** : la lyre d'Orphée a perdu sa voix à la veille d'un concert sur l'Olympe. Tétracorde, longues et brèves, canon, dessin d'une mélodie, strophe et antistrophe, et la chanson de Seikilos, la plus ancienne qu'on possède en entier.
+- **Le palais des ragas** (Inde du Nord) : quelqu'un a chanté un raga du soir au petit matin, et le soleil ne sait plus l'heure. Bourdon et note Sa, raga, tabla et tala, sitar et notes qui glissent, tihai, puis un raga du matin à composer. [Son document](docs/aventures/inde.md) commence par une introduction pour les parents.
+- **La grotte de cristal** : un cristal géant s'est endormi, et chaque salle réveille une de ses facettes. Résonance, pierres qui chantent et mode lydien, motif qui marche, accord par tierces, battements (on accorde un cristal à l'oreille), thème et variations.
+
+Dans toutes les aventures, les personnages, les dessins et les mélodies sont originaux, sauf quelques airs anciens du domaine public, cités dans les documents. Le plan et les sources des sept dernières sont dans [docs/aventures/](docs/aventures/).
+
+Les instruments et les gammes gagnés en aventure deviennent jouables dans **Mémoire musicale**.
 
 Tous les instruments et bruits de décor sont synthétisés par l'appli, donc disponibles hors ligne.
 

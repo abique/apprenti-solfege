@@ -172,7 +172,7 @@ export function renderAdventureStep({ app, navigate, onCleanup }, adv, step) {
   const amb = ambienceControl(step.ambience, onCleanup);
   const chips = PHASES.map(([, label], i) => h('button', { type: 'button', class: 'adv-phase', onclick: () => { if (i <= reached && i < 3) show(i); } }, label));
   const main = h('div', { class: 'adv-main' });
-  app.append(h('section', { class: 'ex adv-step', style: `--c:${step.color}` },
+  app.append(h('section', { class: 'ex adv-step', 'data-step': `${adv.id}/${step.id}`, style: `--c:${step.color}` },
     h('header', { class: 'ex-top' },
       backButton('Retour à la carte', toMap),
       h('div', { class: 'ex-title' }, h('h2', {}, step.name), h('div', { class: 'ex-level' }, `Étape ${index + 1}/${adv.steps.length} · ${step.learn}`)),
