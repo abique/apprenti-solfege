@@ -29,17 +29,24 @@ export function judgeLap(expected, taps, { length, tolerance = 0.13, guess = 0, 
     const devs = taps.map(() => null);
     const place = taps.map(() => -1);
     const missed = [];
-    expected.forEach((e, i) => {
-      let best = -1;
-      taps.forEach((tap, k) => {
-        if (place[k] >= 0) return;
-        const d = Math.abs(away(tap.t - offset, e.t));
-        if (d <= tolerance && (best < 0 || d < Math.abs(away(taps[best].t - offset, e.t)))) best = k;
+    // D'abord les coups qui ont le bon son (deux mains peuvent tomber ensemble), puis les autres.
+    let waiting = expected.map((_, i) => i);
+    for (const sameSound of [true, false]) {
+      waiting = waiting.filter((i) => {
+        const e = expected[i];
+        let best = -1;
+        taps.forEach((tap, k) => {
+          if (place[k] >= 0 || (sameSound && (tap.kind ?? null) !== (e.kind ?? null))) return;
+          const d = Math.abs(away(tap.t - offset, e.t));
+          if (d <= tolerance && (best < 0 || d < Math.abs(away(taps[best].t - offset, e.t)))) best = k;
+        });
+        if (best < 0) return true;
+        place[best] = i;
+        devs[best] = away(taps[best].t - offset, e.t);
+        return false;
       });
-      if (best < 0) { missed.push(i); return; }
-      place[best] = i;
-      devs[best] = away(taps[best].t - offset, e.t);
-    });
+    }
+    missed.push(...waiting);
     const errors = missed.length + place.filter((p) => p < 0).length;
     return { offset, devs, place, missed, errors, sum: devs.reduce((s, d) => s + Math.abs(d ?? 0), 0) + 0.2 * Math.abs(offset - guess) };
   };
@@ -239,7 +246,8 @@ const HELP_EVERY = 3; // tours ratés d'affilée avant un coup de pouce
 const PATIENCE = 8; // tours sans rien jouer avant de se mettre en pause
 
 /**
- * Une manche : { name, steps:(null|{kind?, strong?})[], pulse, examples?, need?, ghost?, ear? }
+ * Une manche : { name, steps:(null|{kind?, strong?, also?})[], pulse, examples?, need?, ghost?, ear? }
+ *   also : un deuxième son au même moment (les deux mains ensemble) ;
  *   examples : tours d'exemple au début (0 : un tour pour compter, puis à toi) ; need : tours réussis à faire ;
  *   ghost : tours où la musique se tait et où il faut continuer tout seul.
  * @param {{
@@ -249,7 +257,7 @@ const PATIENCE = 8; // tours sans rien jouer avant de se mettre en pause
  *   guide: (i:number, lap:object, delay:number) => void, le tambour qui garde la pulsation
  *   model: (step:object, delay:number, vel:number) => void,
  *   ready: (on:boolean) => void,                          c'est à l'enfant de jouer
- *   listenText?: (round:object, lap:object) => string, playText?: string,
+ *   listenText?: (round:object, lap:object) => string, playText?: string|((round:object) => string),
  *   onWin: (errors:number) => void, onTrouble: (message:string) => void,
  *   place?: (cells:HTMLElement[], round:object) => void,  ranger les cases ailleurs que sur une ligne
  *   onTick?: (i:number, lap:object) => void,              on entend le pas i
@@ -312,7 +320,7 @@ export function rhythmGame({ later, kinds, anySound = false, hint, cells, guide,
     ready(playing);
     button.disabled = lap.mode === 'example';
     if (lap.mode === 'example') { word.textContent = ''; status.textContent = fr(listenText?.(round, lap) ?? `Écoute : « ${round.name} »`); }
-    if (lap.mode === 'play') status.textContent = fr(round.ghost ? 'Tape avec le tambour…' : playText);
+    if (lap.mode === 'play') status.textContent = fr(round.ghost ? 'Tape avec le tambour…' : typeof playText === 'function' ? playText(round) : playText);
     if (lap.mode === 'ghost') status.textContent = fr('Chut ! Le tambour se cache : continue tout seul…');
     line.el.classList.toggle('cache', lap.mode === 'ghost');
     if (lap.mode !== 'ghost') open(lap);
@@ -488,7 +496,7 @@ export function rhythmGame({ later, kinds, anySound = false, hint, cells, guide,
       loop.stop();
       round = next;
       good = bad = help = idle = errors = 0;
-      onsets = round.steps.flatMap((s, i) => (s ? [{ i, kind: s.kind }] : []));
+      onsets = round.steps.flatMap((s, i) => (s ? [s.kind, ...(s.also ? [s.also] : [])].map((kind) => ({ i, kind })) : []));
       boxes = cells(round);
       boxes.forEach((b, i) => { b.from = Number(b.dataset.from ?? i); b.to = Number(b.dataset.to ?? i + 1); });
       if (place) place(boxes, round); else grid.replaceChildren(...boxes);

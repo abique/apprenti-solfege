@@ -145,7 +145,7 @@ C'est un chapeau de travail, contre le soleil, fait de fibres tressées et de cu
 | Le dùndún suit les tons de la langue ; les glissements | *Frontiers in Communication* (2021) : <https://www.frontiersin.org/journals/communication/articles/10.3389/fcomm.2021.650382/full> |
 | Tambour parlant : fonctionnement, jùjú et fuji | <https://en.wikipedia.org/wiki/Talking_drum> |
 | Àyàn, premier joueur de tambour, et les noms qui commencent par le sien | Seattle Art Museum : <https://www1.seattleartmuseum.org/Exhibit/Archive/longsteps/agalu.htm> |
-| L'indicatif de la radio nationale du Nigeria | article universitaire : <https://epubs.ac.za/index.php/jasas/article/download/1563/1106> (lu en résumé de recherche seulement) |
+| L'indicatif de la radio nationale du Nigeria | article universitaire : <https://epubs.ac.za/index.php/jasas/article/download/1563/1106> (résumé lu deux fois, pas l'article entier) |
 | Danfo, le minibus jaune et noir de Lagos | <https://en.wikipedia.org/wiki/Danfo> |
 | Mbira : lames, calebasse, accords propres à chacun, bira, musiciens | <https://en.wikipedia.org/wiki/Mbira> |
 | Kushaura, kutsinhira, lignes qui apparaissent | <https://en.wikipedia.org/wiki/Kushaura> |
@@ -167,7 +167,6 @@ C'est un chapeau de travail, contre le soleil, fait de fibres tressées et de cu
 - **Balafon.** « Sept marches presque égales » décrit bien la tradition mandingue, pas tous les xylophones d'Afrique. Dans l'exemple, les marches sont exactement égales.
 - **Djembé.** Aucun des rythmes de l'app n'est présenté comme traditionnel, et aucune syllabe n'est donnée : elles changent selon les maîtres.
 - **Cloche.** Le motif est exact, mais une vraie pièce éwé superpose bien plus de parties, et la place du « premier temps » se discute, même entre spécialistes. Dans l'app, la cloche commence par sa note grave.
-- **Trois contre deux, à deux mains.** Au début de chaque moitié du tour, les deux mains tombent ensemble. Le jeu ne juge que la gauche à cet instant ; tous les autres coups sont jugés.
 - **Tambour parlant.** Les hauteurs de l'app (une quarte entre deux tons voisins) sont choisies pour être claires. Dans la vraie langue, les tons sont relatifs et les écarts plus petits.
 - **Le nom Ayanwumi**, « Ayan me plaît » : la traduction vient d'un seul article universitaire, lu en résumé de recherche.
 - **Mbira.** Les six cycles sont inventés. Dans la vraie musique, les deux parties se chevauchent parfois, et le hosho a son propre motif, plus subtil.

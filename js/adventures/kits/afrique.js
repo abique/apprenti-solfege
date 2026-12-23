@@ -355,7 +355,7 @@ export function troisSteps(mine) {
     LINES.trois.at.filter((i) => i >= HALF).forEach((i) => { steps[i] = { kind: 'trois' }; });
   } else if (mine === 'mains') {
     LINES.trois.at.forEach((i) => { steps[i] = { kind: 'trois' }; });
-    LINES.deux.at.forEach((i) => { steps[i] = { kind: 'deux' }; }); // ensemble au début de chaque moitié : voir strike()
+    LINES.deux.at.forEach((i) => { steps[i] = { kind: 'deux', ...(steps[i] && { also: 'trois' }) }; }); // ensemble au début de chaque moitié
   } else LINES[mine].at.forEach((i) => { steps[i] = { kind: mine }; });
   return steps;
 }
@@ -378,7 +378,7 @@ function afriqueTrois(api, spec, level) {
   const kinds = [];
   let round = 0;
   let bricks = [];
-  let beat = { i: 0, at: 0, pulse: 1, playing: false };
+  let beat = { i: 0, at: 0, pulse: 1 };
   const cur = () => rounds[round];
   const active = () => ({ tour: ['deux', 'trois'], mains: ['deux', 'trois'] }[cur().mine] || [cur().mine]);
 
@@ -389,20 +389,13 @@ function afriqueTrois(api, spec, level) {
   const board = h('div', { class: 'afrique-briques' });
   const help = keyHint();
 
-  /** Où on en est dans le tour, en pas (approximatif : pour savoir si on est au début d'une moitié). */
+  /** Où on en est dans le tour, en pas (approximatif : pour savoir si la cloche commence son motif). */
   const place = () => beat.i + (performance.now() - beat.at) / 1000 / beat.pulse;
-  const nearHalf = () => { const x = (place() + HALF * 1.5) % HALF; return Math.abs(x - HALF / 2) < 0.95; };
 
   function strike(line) {
     const x = place();
     const opening = line === 'cloche' && (x < 0.9 || x > CYCLE - 0.6);
     strikeLine(line, opening ? 0 : 1, { quiet: true, kind: 'sfx', vel: 0.85 });
-    // Les deux mains tombent ensemble au début de chaque moitié : la main gauche est jugée, la droite la rejoint.
-    if (cur()?.mine === 'mains' && line === 'trois' && beat.playing && nearHalf()) {
-      game.line.mark(Math.round(x / HALF) % 2 ? HALF : 0, 'juste', 'trois');
-      flash('trois', Math.round(x / HALF) % 2 ? HALF : 0);
-      return;
-    }
     const got = game.hit(line);
     if (got?.good) flash(line, got.step);
   }
@@ -426,10 +419,10 @@ function afriqueTrois(api, spec, level) {
   }
 
   const game = rhythmGame({
-    later: api.later, kinds, hint: spec.hint, ready: (on) => { beat.playing = on; Object.values(pads).forEach((p) => p.ready(on)); },
+    later: api.later, kinds, hint: spec.hint, ready: (on) => Object.values(pads).forEach((p) => p.ready(on)),
     cells: draw, place() {},
     listenText: () => cur().listen || `Écoute : ${cur().name}`,
-    playText: 'À toi ! Suis tes briques, les plus colorées.',
+    playText: ({ steps }) => (steps[0]?.also ? 'À toi, des deux mains ! Elles tombent ensemble au début de chaque moitié.' : 'À toi ! Suis tes briques, les plus colorées.'),
     guide(i, lap, delay) {
       const { mine, cloche, graines } = cur();
       const quiet = lap.help ? 0.45 : 1; // en cas de besoin, l'autre tambour joue plus doucement
@@ -440,11 +433,10 @@ function afriqueTrois(api, spec, level) {
       if (graines) playInstrument('hosho', CLOCHE.includes(i) ? 45 : 60, { delay, vel: 0.2 * quiet });
       // Un pied discret au début de chaque moitié, pour ne pas se perdre.
       if (i % HALF === 0) playInstrument('afriqueDoum', 45, { delay, vel: 0.3 });
-      if (mine === 'mains' && i % HALF === 0 && lap.mode === 'example') strikeLine('trois', i, { delay, vel: 0.6 });
     },
-    model: ({ kind }, delay, vel, lap) => strikeLine(kind, 1, { delay, vel: lap?.help ? vel * 1.3 : vel }),
+    model: ({ kind, also }, delay, vel, lap) => [kind, also].forEach((line) => line && strikeLine(line, 1, { delay, vel: (also ? 0.8 : 1) * (lap?.help ? vel * 1.3 : vel) })),
     onTick(i, lap) {
-      beat = { i, at: performance.now(), pulse: lap.pulse, playing: lap.mode === 'play' };
+      beat = { i, at: performance.now(), pulse: lap.pulse };
       if (lap.mode !== 'example' && !lap.help) return;
       for (const line of active()) if (LINES[line].at.includes(i) && mineAt(cur().mine, line, i)) animate(pads[line].el, 'hit');
     },
@@ -458,7 +450,6 @@ function afriqueTrois(api, spec, level) {
     onTrouble: api.bad,
     onWin(errors) {
       round++;
-      beat.playing = false;
       api.progress(round, rounds.length);
       api.good(undefined, errors);
       api.later(() => (round >= rounds.length ? api.done() : next()), 1700);
@@ -472,10 +463,6 @@ function afriqueTrois(api, spec, level) {
     hands.replaceChildren(...used.map((l) => pads[l].el));
     help.textContent = used.length > 1 ? 'Au clavier : main gauche (F) = deux, main droite (J) = trois' : 'Au clavier : la barre d’espace, ou n’importe quelle lettre';
     game.start({ name, pulse, steps: troisSteps(mine), need, examples: 2 });
-    if (mine === 'mains') { // les deux mains ensemble au début de chaque moitié : un repère de plus sur la ligne
-      const goals = game.line.el.querySelector('.coups-buts');
-      for (const i of [0, HALF]) goals.append(h('i', { class: 'afrique-ensemble', style: `left:${((i + 0.5) / CYCLE) * 100}%;top:25%` }));
-    }
   }
   const press = (k) => (e) => { const line = active()[k] || active()[0]; pads[line].key(e); };
   rhythmKeys(api.key, press(0), press(1));
@@ -734,7 +721,6 @@ ${TONES.map(([c, label, y]) => `.pads-dundun .pad[style*="${c}"] .pad-body::befo
 .afrique-brique[data-from="6"] { margin-left: 6px; }
 .afrique-brique.juste { animation: afriqueBrique .4s; }
 @keyframes afriqueBrique { 40% { transform: scale(1.08, 1.22); background: var(--good); border-color: var(--good); } }
-.afrique-ensemble { opacity: .55; }
 .afrique-mains { display: flex; justify-content: center; gap: clamp(18px, 7vw, 54px); touch-action: none; }
 .afrique-tambour { width: 142px; height: 142px; }
 .afrique-tambour.deux { --c: #e8833a; }

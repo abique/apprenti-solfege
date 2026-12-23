@@ -85,6 +85,7 @@ test('trois contre deux : même longueur, et on se retrouve à chaque moitié', 
   assert.equal(kinds('cloche'), 'c-c-cc-c-c-c');
   assert.equal(kinds('tour'), 'd--d--t-t-t-');
   assert.equal(kinds('mains'), 'd-tdt-d-tdt-');
+  assert.deepEqual(troisSteps('mains').flatMap((s, i) => (s?.also === 'trois' ? [i] : [])), both, 'les deux mains tombent ensemble');
   const { rounds } = step('lagune').challenge;
   assert.ok(rounds.every((l) => l.length === 3));
   assert.ok(!rounds[0].some((r) => ['mains', 'tour', 'cloche'].includes(r.mine)), 'au début, une seule ligne simple');

@@ -93,6 +93,16 @@ test('jeux de rythme : étoiles, ♪ et sauvegarde ; les voyages se gagnent en a
   assert.ok(isRhythmOpen(p, travel));
 });
 
+test('boucle : les deux mains peuvent tomber ensemble, et chacune compte', () => {
+  const model = [{ t: 0, kind: 'g' }, { t: 0, kind: 'd' }, { t: 0.8, kind: 'd' }, { t: 1.2, kind: 'g' }, { t: 1.6, kind: 'd' }];
+  // La droite arrive un peu avant la gauche.
+  const both = [{ t: 0.09, kind: 'd' }, { t: 0.12, kind: 'g' }, { t: 0.9, kind: 'd' }, { t: 1.31, kind: 'g' }, { t: 1.7, kind: 'd' }];
+  const r = judgeLap(model, both, LAP);
+  assert.deepEqual([r.ok, r.swapped, r.missed, r.extra], [true, [], [], []]);
+  const one = judgeLap(model, both.slice(1), LAP);
+  assert.deepEqual([one.ok, one.swapped, one.missed], [false, [], [1]], 'il manque la main droite');
+});
+
 test('rythme : fort ou léger, seul le moment compte ; mais on sait quel coup a changé de son', () => {
   const model = [{ t: 0, kind: 'fort' }, { t: 0.6, kind: 'leger' }, { t: 1.2, kind: 'fort' }];
   const same = model.map((x) => ({ ...x, kind: 'fort' }));
