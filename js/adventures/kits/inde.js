@@ -855,5 +855,6 @@ registerKit({
     levels: [{ id: 'indeYaman', name: 'La gamme de Yaman', desc: '7 notes, avec Fa♯, pour le début de la nuit', midis: [60, 62, 64, 66, 67, 69, 71], sound: 'sitar', style: 'vif', lights: 'first', color: '#7a6ad8', unlock: ['inde', 'jardin'] }],
   },
   challenges: { indeTala, indeTihai },
+  rhythms: ['indeTala'],
   css,
 });

@@ -11,7 +11,7 @@ docs/aventures/<id>.md         le plan, et la source de chaque fait
 ```
 
 L'histoire commence par `import './kits/<id>.js';` : le kit doit être là avant que les mélodies ne soient écrites.
-Lire d'abord `js/adventures/egypte.js` (le modèle le plus complet), `gaule.js`, `score.js`, `challenges.js`, `kit.js`, `js/instruments.js`, `js/ambience.js` et `creatureSVG` dans `js/avatars.js`.
+Lire d'abord `js/adventures/egypte.js` (le modèle le plus complet), `inde.js` et `cristal.js` avec leurs kits, `gaule.js`, `score.js`, `challenges.js`, `kit.js`, `js/instruments.js`, `js/ambience.js` et `creatureSVG` dans `js/avatars.js`.
 
 ## Le public et le ton
 
@@ -29,6 +29,13 @@ Lire d'abord `js/adventures/egypte.js` (le modèle le plus complet), `gaule.js`,
 - La dernière étape est toujours un défi `compose` (l'enfant repart avec sa musique) avec sa propre forme (`shape`) et ses propres phrases.
 - Varier : au moins quatre types de défis différents dans l'aventure, dont **un défi inédit** qui n'existe que là, s'il est simple à comprendre sans explication et vraiment lié au thème.
 - Un défi inédit suit les règles communes : on ne perd jamais ; une erreur donne un indice (`api.bad`) et on réessaie ; après deux erreurs, une aide plus forte ; `api.progress`, `api.good`, `api.later` (jamais `setTimeout`), `api.done`. Tout se fait au doigt, au clic et au clavier, avec de grandes zones à toucher.
+
+## Les défis de rythme et de mémoire
+
+- Un rythme ne fait jamais attendre : après l'exemple, la mesure **tourne en boucle** et l'enfant entre quand il veut. Le défi `rhythm` le fait tout seul (`patterns`, `pulse`, `group`, `bar`, `hint` ; en option `draw`, `need`, `ear`, `ghost`, `playText`). Un défi de rythme inédit s'appuie sur `rhythmGame` de `js/rhythmLoop.js`, qui fournit la boucle, le jugement, la ligne de retour (où sont tombés les coups) et l'aide ; jamais sur un cycle « j'écoute, je joue, on me juge ». Modèles : `japonDonka` (deux sons), `indeTala` (une roue), `sentierTour` (chacun son tour).
+- Le kit déclare ces défis dans `rhythms: ['<type>']` : ils se rejouent alors dans « Jeux de rythme ».
+- Les phrases du défi `echo` et de la Mémoire viennent de `js/melody.js` : de vrais motifs, avec des silences. Une gamme offerte à la Mémoire indique son instrument (`sound`) et son caractère (`style` : 'simple' ou 'vif').
+- Peu de répétitions : quatre à six questions par défi suffisent, et on n'entend pas deux fois la même.
 
 ## Les sons
 

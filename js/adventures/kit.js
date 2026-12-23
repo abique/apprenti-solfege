@@ -9,6 +9,8 @@ import { MODES } from './score.js';
 
 /** Sons et gammes que les kits ajoutent à la Mémoire musicale (lus par js/memory.js). */
 export const KIT_MEMORY = { sounds: [], levels: [] };
+/** Défis inédits qui sont des jeux de rythme en boucle : ils se rejouent dans « Jeux de rythme » (js/rhythm.js). */
+export const KIT_RHYTHMS = [];
 
 function add(into, items = {}, what, id) {
   for (const [name, value] of Object.entries(items)) {
@@ -30,10 +32,11 @@ function add(into, items = {}, what, id) {
  *   memory?: {sounds?:object[], levels?:object[]},   voir js/memory.js ; unlock : l'étape qui les fait gagner ;
  *                                    d'une gamme, sound : l'instrument « Automatique », style : 'simple' ou 'vif' (melody.js)
  *   challenges?: object,             { type: (api, spec, level) => void }, voir challenges.js
+ *   rhythms?: string[],              ceux de ces défis qui sont des jeux de rythme (rhythmGame) : rejouables à part
  *   css?: string,                    style des pads (.pads-<instrument>) et du défi inédit
  * }} kit
  */
-export function registerKit({ id, strings, instruments, modes, events, places, accessory, memory, challenges, css }) {
+export function registerKit({ id, strings, instruments, modes, events, places, accessory, memory, challenges, rhythms = [], css }) {
   add(STRINGS, strings, 'la corde', id);
   add(INSTRUMENTS, instruments, 'l’instrument', id);
   add(MODES, modes, 'la gamme', id);
@@ -44,6 +47,7 @@ export function registerKit({ id, strings, instruments, modes, events, places, a
     if (ACCESSORIES.some((a) => a.id === accessory.id)) throw new Error(`Kit ${id} : la tenue « ${accessory.id} » existe déjà`);
     ACCESSORIES.push({ need: 0, adventure: id, ...accessory });
   }
+  KIT_RHYTHMS.push(...rhythms);
   KIT_MEMORY.sounds.push(...(memory?.sounds || []));
   KIT_MEMORY.levels.push(...(memory?.levels || []));
   if (css && typeof document !== 'undefined') {

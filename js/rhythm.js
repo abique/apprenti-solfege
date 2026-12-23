@@ -1,6 +1,7 @@
 // Jeux de rythme : la liste des jeux, leurs rythmes et les étoiles gagnées. L'écran est dans screens/rhythm.js.
 // Un jeu réutilise un type de défi des aventures (voir adventures/challenges.js) : mêmes gestes, même boucle.
 import { ADVENTURES, isStepDone } from './adventures/index.js';
+import { KIT_RHYTHMS } from './adventures/kit.js';
 
 export const RHYTHM_LEVELS = ['Tranquille', 'En route', 'Costaud'];
 
@@ -72,7 +73,7 @@ export const RHYTHM_GAMES = [
   },
 ];
 
-const TRAVEL = ['rhythm', 'japonDonka', 'indeTala', 'sentierTour'];
+const TRAVEL = ['rhythm', ...KIT_RHYTHMS];
 
 /** Rythmes de voyage : le jeu de rythme de chaque aventure, à rejouer ici quand l'étape est réussie. */
 export const TRAVEL_GAMES = ADVENTURES.flatMap((adv) => adv.steps.filter((s) => TRAVEL.includes(s.challenge.type)).map((step) => ({

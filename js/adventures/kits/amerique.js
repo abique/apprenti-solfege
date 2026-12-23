@@ -609,5 +609,6 @@ registerKit({
     levels: [{ id: 'sentierPenta', name: 'La gamme de la flûte', desc: '6 notes : Mi, Sol, La, Si, Ré, Mi', midis: [64, 67, 69, 71, 74, 76], sound: 'cedre', style: 'simple', lights: 'first', color: '#c07a45', unlock: ['amerique', 'canyon'] }],
   },
   challenges: { sentierAccord, sentierTour },
+  rhythms: ['sentierTour'],
   css,
 });

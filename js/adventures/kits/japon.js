@@ -612,5 +612,6 @@ registerKit({
     levels: [{ id: 'japonMiyako', name: 'La gamme miyako-bushi', desc: '6 notes : Mi Fa La Si Do Mi', midis: [64, 65, 69, 71, 72, 76], sound: 'koto', style: 'simple', lights: 'first', color: '#d64550', unlock: ['japon', 'etang'] }],
   },
   challenges: { japonDonka, japonMa },
+  rhythms: ['japonDonka'],
   css,
 });
