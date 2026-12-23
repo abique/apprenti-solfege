@@ -50,7 +50,7 @@ const CORE = [
   'js/adventures/egypte.js',
   'js/adventures/kit.js',
   'js/adventures/japon.js',
-  'js/adventures/kits/japon.js', 'js/adventures/kits/japon-flutes.js',
+  'js/adventures/kits/japon.js', 'js/adventures/kits/japon-flutes.js', 'js/adventures/kits/japon-tsuzumi.js',
   'js/adventures/bibliotheque.js',
   'js/adventures/kits/bibliotheque.js',
   'js/adventures/squelettes.js',

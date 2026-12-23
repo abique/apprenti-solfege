@@ -10,6 +10,7 @@ import { bed, between, calls } from '../../ambience.js';
 import { freqOfMidi } from '../../music.js';
 import { animate, fr, h, shuffle } from '../../ui.js';
 import { japonFue, shakuhachi } from './japon-flutes.js';
+import { japonTsuzumi } from './japon-tsuzumi.js';
 
 // ---------- Cordes ----------
 const STRINGS = {
@@ -166,39 +167,6 @@ function japonShime(midi, { vel = 0.75, ...opts } = {}) {
   return voice(opts, 0.24, (c, t0, env, add) => {
     env.gain.setValueAtTime(vel * (strong ? 0.5 : 0.26), t0);
     knock(c, t0, env, add, [[strong ? 392 : 415, 0.9, strong ? 0.18 : 0.09], [655, 0.4, 0.08], [1010, 0.2, 0.05]], { click: 0.7, band: 3000 });
-  });
-}
-
-/** Kotsuzumi, le petit tambour en sablier du nō. En dessous de 50 : « pon », dont la note remonte ; au-dessus : « ta ». */
-function japonTsuzumi(midi, { vel = 0.75, ...opts } = {}) {
-  if (midi >= 50) {
-    return voice(opts, 0.12, (c, t0, env, add) => {
-      env.gain.setValueAtTime(vel * 0.42, t0);
-      knock(c, t0, env, add, [[880, 0.7, 0.06], [1420, 0.4, 0.04]], { click: 0.8, band: 2600 });
-    });
-  }
-  return voice(opts, 0.62, (c, t0, env, add) => {
-    env.gain.setValueAtTime(vel * 0.6, t0);
-    env.gain.setTargetAtTime(vel * 0.4, t0 + 0.05, 0.1);
-    env.gain.exponentialRampToValueAtTime(0.0006, t0 + 0.6);
-    for (const [k, a] of [[1, 0.9], [2.02, 0.28], [3.1, 0.1]]) {
-      const o = osc(c, 'sine', 205 * k);
-      // La main serre les cordes juste après le coup : le son se relève, « po-on ».
-      o.frequency.setValueAtTime(186 * k, t0);
-      o.frequency.exponentialRampToValueAtTime(232 * k, t0 + 0.2);
-      const g = gain(c, a);
-      o.connect(g).connect(env);
-      add.source(o);
-      add.node(g);
-    }
-    const tap = noise(c);
-    const bp = filter(c, 'bandpass', 900, 1);
-    const g = gain(c, 0.5);
-    g.gain.setValueAtTime(0.5, t0);
-    g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.03);
-    tap.connect(bp).connect(g).connect(env);
-    add.source(tap);
-    add.node(bp, g);
   });
 }
 

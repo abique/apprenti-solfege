@@ -4,6 +4,7 @@
 //                              0 = la note juste sous la tonique).
 //   tune('D4~E4:2')          → la note glisse de Ré à Mi (si l'instrument sait le faire : option `to`).
 //   hits('X-xx-x')           → percussions : X = accent, x = coup léger.
+import { getCtx } from '../audio.js';
 import { parseNote, noteToMidi } from '../music.js';
 import { playInstrument } from '../instruments.js';
 
@@ -90,13 +91,12 @@ export function playScore(score, { delay = 0 } = {}) {
     const to = d.to ?? beats;
     for (const midi of d.midis) playInstrument('bourdon', midi, { delay: delay + from * pulse, dur: (to - from) * pulse, vel: d.vel ?? 0.8 });
   }
-  for (const p of score.parts) {
-    for (const n of p.notes) {
-      const vel = (p.vel ?? 0.75) * (n.vel ?? 1);
-      for (const [i, k] of (score.echo ? [1, 0.38, 0.15] : [1]).entries()) {
-        playInstrument(p.instrument, n.midi, { delay: delay + (n.at + i * (score.echo || 0)) * pulse, dur: n.len * pulse * 0.95, vel: vel * k, ...(n.to != null && { to: n.to }) });
-      }
-    }
+  const all = score.parts.flatMap((p) => p.notes.flatMap((n) => (score.echo ? [1, 0.38, 0.15] : [1]).map((k, i) => ({ p, n, at: n.at + i * (score.echo || 0), vel: (p.vel ?? 0.75) * (n.vel ?? 1) * k }))));
+  // Fabriquer un son prend un peu de temps, et l'horloge avance : on commence par les premières notes, et on rattrape.
+  const clock = getCtx();
+  const began = clock.currentTime;
+  for (const { p, n, at, vel } of all.sort((a, b) => a.at - b.at)) {
+    playInstrument(p.instrument, n.midi, { delay: Math.max(0, delay + at * pulse - (clock.currentTime - began)), dur: n.len * pulse * 0.95, vel, ...(n.to != null && { to: n.to }) });
   }
   return delay + beats * pulse;
 }
