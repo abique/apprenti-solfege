@@ -33,6 +33,7 @@ Lire d'abord `js/adventures/egypte.js` (le modèle le plus complet), `inde.js` e
 ## Les défis de rythme et de mémoire
 
 - Un rythme ne fait jamais attendre : après l'exemple, la mesure **tourne en boucle** et l'enfant entre quand il veut. Le défi `rhythm` le fait tout seul (`patterns`, `pulse`, `group`, `bar`, `hint` ; en option `draw`, `need`, `ear`, `ghost`, `playText`). Un défi de rythme inédit s'appuie sur `rhythmGame` de `js/rhythmLoop.js`, qui fournit la boucle, le jugement, la ligne de retour (où sont tombés les coups) et l'aide ; jamais sur un cycle « j'écoute, je joue, on me juge ». Modèles : `japonDonka` (deux sons), `indeTala` (une roue), `sentierTour` (chacun son tour).
+- L'enfant peut produire **tous les sons de l'exemple**, au doigt, à la souris et au clavier. `rhythm` montre deux boutons dès que ses rythmes mêlent X (fort) et x (léger) ; `labels` les renomme. Un défi inédit appelle `rhythmKeys(api.key, premier, second?)` : la main gauche pour un son, la droite pour l'autre, et `keyHint` l'écrit à l'écran.
 - Le kit déclare ces défis dans `rhythms: ['<type>']` : ils se rejouent alors dans « Jeux de rythme ».
 - Les phrases du défi `echo` et de la Mémoire viennent de `js/melody.js` : de vrais motifs, avec des silences. Une gamme offerte à la Mémoire indique son instrument (`sound`) et son caractère (`style` : 'simple' ou 'vif').
 - Peu de répétitions : quatre à six questions par défi suffisent, et on n'entend pas deux fois la même.
