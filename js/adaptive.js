@@ -53,11 +53,17 @@ export function pickWeighted(keys, track, recent = [], rnd = Math.random) {
   return keys[keys.length - 1];
 }
 
+/** Niveau le plus haut déjà atteint (indice) : tous ceux jusque-là peuvent être rejoués, les suivants non. */
+export function unlockedLevels(profile, cat) {
+  const t = profile.progress[cat.id];
+  return Math.min(cat.levels.length - 1, Math.max(t?.level ?? 0, t?.best ?? 0));
+}
+
 /**
- * Enregistre une réponse et ajuste le niveau.
- * @returns {null|'up'|'down'|'mastered'}
+ * Enregistre une réponse sans toucher au niveau : c'est ce que fait l'entraînement à un niveau plus facile.
+ * Les notes travaillées comptent dans les progrès, mais réussir un niveau facile ne fait pas monter.
  */
-export function record(track, key, correct, levelCount) {
+export function recordPractice(track, key, correct) {
   const v = correct ? 1 : 0;
   track.total++;
   track.correct += v;
@@ -66,8 +72,15 @@ export function record(track, key, correct, levelCount) {
   it.seen++;
   it.correct += v;
   it.recent = [...it.recent, v].slice(-6);
+}
 
-  track.window.push(v);
+/**
+ * Enregistre une réponse et ajuste le niveau.
+ * @returns {null|'up'|'down'|'mastered'}
+ */
+export function record(track, key, correct, levelCount) {
+  recordPractice(track, key, correct);
+  track.window.push(correct ? 1 : 0);
   if (track.window.length > WINDOW) track.window.shift();
 
   let event = null;

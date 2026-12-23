@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyTrack, record, pickWeighted, medalTier, levelProgress, itemSkill } from '../js/adaptive.js';
+import { emptyTrack, record, recordPractice, unlockedLevels, pickWeighted, medalTier, levelProgress, itemSkill } from '../js/adaptive.js';
 
 test('monte de niveau après 8 bonnes réponses sur 10', () => {
   const t = emptyTrack();
@@ -77,4 +77,20 @@ test('les éléments ratés reviennent plus souvent, sans répétition immédiat
   const counts2 = { a: 0, b: 0, c: 0 };
   for (let i = 0; i < 2000; i++) counts2[pickWeighted(['a', 'b', 'c'], emptyTrack(), ['a'], rnd)]++;
   assert.ok(counts2.a < counts2.b / 4, JSON.stringify(counts2));
+});
+
+test('entraînement plus facile : compte dans les progrès, sans changer le niveau', () => {
+  const t = { ...emptyTrack(), level: 3, best: 4, window: [1, 0, 1] };
+  for (let i = 0; i < 20; i++) assert.equal(recordPractice(t, 'treble:C4', true), undefined);
+  for (let i = 0; i < 20; i++) recordPractice(t, 'treble:D4', false);
+  assert.deepEqual([t.level, t.best, t.mastered, t.window], [3, 4, false, [1, 0, 1]]);
+  assert.equal(t.total, 40);
+  assert.ok(itemSkill(t, 'treble:C4') > itemSkill(t, 'treble:D4'));
+});
+
+test('niveaux accessibles : ceux déjà atteints, jamais les suivants', () => {
+  const cat = { id: 'x', levels: Array(5) };
+  assert.equal(unlockedLevels({ progress: {} }, cat), 0);
+  assert.equal(unlockedLevels({ progress: { x: { level: 2, best: 3 } } }, cat), 3);
+  assert.equal(unlockedLevels({ progress: { x: { level: 9, best: 9 } } }, cat), 4);
 });

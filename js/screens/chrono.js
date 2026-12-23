@@ -2,7 +2,8 @@
 import { store } from '../storage.js';
 import { companionSVG } from '../companion.js';
 import { CATEGORIES } from '../exercises/index.js';
-import { CHRONO_SECONDS, unlockedLevels } from '../exercises/chrono.js';
+import { CHRONO_SECONDS } from '../exercises/chrono.js';
+import { unlockedLevels } from '../adaptive.js';
 import { h, BACK_ICON } from '../ui.js';
 
 export const CHRONO_CATEGORIES = CATEGORIES.filter((c) => c.chrono);

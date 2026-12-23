@@ -15,12 +15,6 @@ const LOW_SECONDS = 10;
 const BAD = ['Oups ! Regarde bien la bonne réponse.', 'Pas grave, on continue !', 'ドンマイ！ Donmai !', 'Presque !'];
 const CHEER = ['Continue comme ça !', 'すごい！ Sugoi !', 'Tu es rapide !', 'Quelle vitesse !', 'がんばって！'];
 
-/** Niveaux qu'on peut choisir pour le défi : ceux déjà atteints dans l'exercice. */
-export function unlockedLevels(profile, cat) {
-  const t = profile.progress[cat.id];
-  return Math.min(cat.levels.length - 1, Math.max(t?.level ?? 0, t?.best ?? 0));
-}
-
 export function runChrono(ctx, cat, levelIndex) {
   const { app, navigate, onCleanup } = ctx;
   const profile = store.profile;

@@ -12,7 +12,8 @@ import { renderLibrary } from './screens/library.js';
 import { renderScore } from './screens/score.js';
 import { renderMidiPlayer } from './screens/midiplayer.js';
 import { runExercise } from './exercises/runner.js';
-import { runChrono, unlockedLevels } from './exercises/chrono.js';
+import { runChrono } from './exercises/chrono.js';
+import { unlockedLevels } from './adaptive.js';
 import { renderCompanion } from './screens/companion.js';
 import { renderChronoSetup, CHRONO_CATEGORIES } from './screens/chrono.js';
 import { CATEGORIES } from './exercises/index.js';
@@ -55,8 +56,13 @@ function render() {
       case 'piece': return renderScore(ctx, arg);
       case 'midi': return renderMidiPlayer(ctx, arg);
       case 'play': {
+        // #/play/<exercice> : à son niveau ; #/play/<exercice>/<niveau> : entraînement à un niveau déjà atteint.
         const cat = CATEGORIES.find((c) => c.id === arg);
-        return cat ? runExercise(ctx, cat) : navigate('#/home');
+        if (!cat) return navigate('#/home');
+        if (!arg2) return runExercise(ctx, cat);
+        const level = Number(arg2);
+        const allowed = Number.isInteger(level) && level >= 0 && level <= unlockedLevels(profile, cat) && level !== (profile.progress[cat.id]?.level ?? 0);
+        return allowed ? runExercise(ctx, cat, level) : navigate(`#/play/${cat.id}`);
       }
       case 'chrono': {
         // #/chrono/<exercice> : choix du niveau ; #/chrono/<exercice>/<niveau> : défi.

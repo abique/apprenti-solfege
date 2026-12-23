@@ -833,3 +833,14 @@ input[type="range"] { accent-color: var(--lav); width: min(320px, 100%); height:
   .evo-name { font-size: 0.88rem; }
   .evo-step.now .evo-name { padding: 1px 8px; }
 }
+
+/* ---------- Choix d'un niveau plus facile ---------- */
+.level-btn {
+  display: inline-block; text-align: left; margin-top: 4px; padding: 5px 12px;
+  border-radius: 14px; border: 2px solid color-mix(in srgb, var(--c) 35%, white); background: #fff;
+}
+.level-btn::after { content: ' ▾'; }
+.level-picker { width: 100%; display: flex; flex-direction: column; gap: 14px; }
+.level-picker .chrono-levels { gap: 8px; }
+.level-picker .chrono-level { width: 100%; min-height: 0; padding: 6px 14px; }
+.level-picker .chrono-level.current { border-color: var(--c); background: color-mix(in srgb, var(--c) 12%, white); }

@@ -1,6 +1,6 @@
 // Moteur commun des exercices : une partie = 10 questions, retour immédiat, montée de niveau.
 import { store, touchStreak } from '../storage.js';
-import { getTrack, record, medalTier, levelProgress, MEDALS } from '../adaptive.js';
+import { getTrack, record, recordPractice, unlockedLevels, medalTier, levelProgress, MEDALS } from '../adaptive.js';
 import { ACCESSORIES } from '../avatars.js';
 import { companionSVG, companionName, celebrateEvolution, evolutionPending, evolutionText, powerOf } from '../companion.js';
 import { sfxGood, sfxBad, sfxLevelUp, stopAll } from '../audio.js';
@@ -11,7 +11,40 @@ export const ROUND = 10;
 const GOOD = ['Bravo !', 'Super !', 'すごい！ Sugoi !', 'Parfait !', 'やったね！ Yatta !', 'Génial !', 'じょうず！ Jōzu !', 'Magnifique !', 'Trop fort !', 'Oui !'];
 const BAD = ['Presque !', 'Pas grave, on continue !', 'がんばって！ Ganbatte !', 'Oups ! Regarde la bonne réponse.', 'ドンマイ！ Donmai !', 'La prochaine sera la bonne !'];
 
-export function runExercise(ctx, cat) {
+/**
+ * Fenêtre « Choisis ton niveau » : les niveaux déjà atteints peuvent être rejoués, les suivants restent à débloquer.
+ * @param {number} current niveau en train d'être joué
+ */
+function openLevelPicker(profile, cat, current, navigate) {
+  const track = getTrack(profile, cat.id);
+  const unlocked = unlockedLevels(profile, cat);
+  const rows = cat.levels.map((level, i) => {
+    const locked = i > unlocked;
+    const own = i === track.level;
+    return h('button', {
+      type: 'button', class: `chrono-level${locked ? ' locked' : ''}${i === current ? ' current' : ''}`, disabled: locked,
+      'aria-current': i === current ? 'true' : null,
+      onclick: (e) => {
+        // Le niveau en cours : on ferme simplement, sans recommencer la partie.
+        if (i === current) e.currentTarget.closest('.modal').querySelector('.modal-actions .btn').click();
+        else navigate(own ? `#/play/${cat.id}` : `#/play/${cat.id}/${i}`);
+      },
+    },
+    h('span', { class: 'chrono-level-num' }, String(i + 1)),
+    h('span', { class: 'chrono-level-name' }, level.name,
+      h('small', {}, locked ? '🔒 à débloquer' : own ? '⭐ ton niveau' : '✓ pour s’entraîner')));
+  });
+  modal({
+    title: 'Choisis ton niveau',
+    body: h('div', { class: 'level-picker', style: `--c:${cat.color}` },
+      h('p', {}, 'Tu peux revenir t’entraîner sur un niveau plus facile. Ton niveau, tes médailles et ton compagnon ne changent pas.'),
+      h('div', { class: 'chrono-levels' }, rows)),
+    actions: [{ label: 'Fermer', value: null, cls: 'ghost' }],
+  });
+}
+
+/** @param {number|null} practice niveau d'entraînement choisi, ou null pour jouer à son niveau (qui s'adapte) */
+export function runExercise(ctx, cat, practice = null) {
   const { app, navigate, onCleanup } = ctx;
   const profile = store.profile;
   const track = getTrack(profile, cat.id);
@@ -27,10 +60,15 @@ export function runExercise(ctx, cat) {
   let continueFn = null;
   let autoTimer = 0;
   let lastLevelShown = -1;
+  const currentLevel = () => practice ?? track.level;
+  const pickLevel = () => openLevelPicker(profile, cat, currentLevel(), navigate);
 
   // ---- Construction de l'écran ----
   const dots = h('div', { class: 'dots', 'aria-hidden': 'true' }, Array.from({ length: ROUND }, () => h('span')));
-  const levelLabel = h('div', { class: 'ex-level' });
+  // Au tout premier niveau, il n'y a rien à choisir : simple texte.
+  const levelLabel = unlockedLevels(profile, cat) > 0
+    ? h('button', { class: 'ex-level level-btn', type: 'button', title: 'Choisir un autre niveau', onclick: pickLevel })
+    : h('div', { class: 'ex-level' });
   const medalBox = h('div', { class: 'ex-medal' });
   const top = h('header', { class: 'ex-top' },
     h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Retour au menu', title: 'Retour au menu', html: BACK_ICON, onclick: () => navigate('#/home') }),
@@ -60,8 +98,8 @@ export function runExercise(ctx, cat) {
   }
 
   function updateHeader() {
-    const level = cat.levels[track.level];
-    levelLabel.textContent = `Niveau ${track.level + 1}/${cat.levels.length} · ${level.name}`;
+    const n = currentLevel();
+    levelLabel.textContent = `${practice === null ? '' : '🌱 Entraînement · '}Niveau ${n + 1}/${cat.levels.length} · ${cat.levels[n].name}`;
     medalBox.innerHTML = medalSVG(medalTier(track, cat.levels.length), 40);
     [...dots.children].forEach((d, i) => d.classList.toggle('current', i === index));
   }
@@ -99,7 +137,7 @@ export function runExercise(ctx, cat) {
   function makeApi(q, level) {
     return {
       stage, tools, answers, footer, level, profile, secondary,
-      levelIndex: track.level,
+      levelIndex: currentLevel(),
       answer: (correct) => onAnswer(q, correct),
       isAnswered: () => answered,
       // L'enfant explore la correction : on n'enchaîne plus tout seul, il clique sur « Continuer ».
@@ -125,14 +163,14 @@ export function runExercise(ctx, cat) {
 
     updateHeader();
     answered = false;
-    const level = cat.levels[track.level];
+    const level = cat.levels[currentLevel()];
     const q = cat.makeQuestion(level, track, recent);
     recent.push(q.key);
     if (recent.length > 6) recent.shift();
     setMood('idle');
-    if (lastLevelShown !== track.level && level.tip) say(level.tip);
+    if (lastLevelShown !== currentLevel() && level.tip) say(level.tip);
     else say(typeof cat.ask === 'function' ? cat.ask(q, level) : cat.ask);
-    lastLevelShown = track.level;
+    lastLevelShown = currentLevel();
     cat.present(q, makeApi(q, level));
   }
 
@@ -147,7 +185,7 @@ export function runExercise(ctx, cat) {
     answered = true;
     answers.classList.add('answers-locked');
     const tierBefore = medalTier(track, cat.levels.length);
-    const event = record(track, q.key, correct, cat.levels.length);
+    const event = practice === null ? record(track, q.key, correct, cat.levels.length) : recordPractice(track, q.key, correct);
     dots.children[index]?.classList.remove('current');
     dots.children[index]?.classList.add(correct ? 'good' : 'bad');
     if (correct) {
@@ -210,10 +248,11 @@ export function runExercise(ctx, cat) {
   function summary() {
     stopAll();
     track.rounds++;
-    track.history = [...(track.history || []), score].slice(-30);
+    if (practice === null) track.history = [...(track.history || []), score].slice(-30); // seulement les parties à son niveau
     touchStreak(profile);
     const stars = score >= 9 ? 3 : score >= 7 ? 2 : score >= 5 ? 1 : 0;
-    if (stars === 3) profile.notes += 3;
+    const bonus = stars === 3 && practice === null; // le bonus récompense les parties à son niveau
+    if (bonus) profile.notes += 3;
     store.save();
     updateHeader();
     const earned = profile.notes - notesAtStart;
@@ -221,7 +260,8 @@ export function runExercise(ctx, cat) {
 
     if (stars >= 2) confetti(stars === 3 ? 90 : 40);
     const tier = medalTier(track, cat.levels.length);
-    const level = cat.levels[track.level];
+    const level = cat.levels[currentLevel()];
+    const again = practice === null ? `#/play/${cat.id}` : `#/play/${cat.id}/${practice}`;
     const title = stars === 3 ? 'Fantastique ! 🌟' : stars === 2 ? 'Très bien ! 🎉' : stars === 1 ? 'Bien joué ! 👍' : 'On s’entraîne encore ? 💪';
 
     const card = h('div', { class: 'summary card' },
@@ -231,23 +271,27 @@ export function runExercise(ctx, cat) {
       h('div', { class: 'summary-score' }, String(score), h('small', {}, ` / ${ROUND}`)),
       h('div', { class: 'summary-row' },
         h('span', { class: 'chip notes' }, `+${earned} ♪`),
-        stars === 3 ? h('span', { class: 'chip' }, 'Bonus 3 étoiles : +3 ♪') : null),
+        bonus ? h('span', { class: 'chip' }, 'Bonus 3 étoiles : +3 ♪') : null),
       h('div', { class: 'summary-row', style: `--c:${cat.color};width:100%;max-width:420px` },
         h('div', { html: medalSVG(tier, 48) }),
         h('div', { style: 'flex:1;text-align:left' },
-          h('div', { class: 'cat-level' }, `Niveau ${track.level + 1}/${cat.levels.length} · ${level.name}`),
-          progressBar(track.mastered ? 1 : levelProgress(track), 'Progression vers le niveau suivant'))),
+          h('div', { class: 'cat-level' }, `${practice === null ? '' : 'Entraînement · '}Niveau ${currentLevel() + 1}/${cat.levels.length} · ${level.name}`),
+          practice === null
+            ? progressBar(track.mastered ? 1 : levelProgress(track), 'Progression vers le niveau suivant')
+            : h('div', { class: 'muted' }, `Ton niveau ${track.level + 1} t’attend quand tu veux !`))),
       unlocked.map((a) => h('div', { class: 'unlock' },
         fromHTML(companionSVG(profile, { accessory: a.id, mood: 'happy', size: 64 })),
         `Nouvelle tenue débloquée : ${a.name} !`)),
       h('div', { class: 'summary-row' },
-        h('button', { class: 'btn big', type: 'button', onclick: () => navigate(`#/play/${cat.id}`) }, 'Encore une partie !'),
+        h('button', { class: 'btn big', type: 'button', onclick: () => navigate(again) }, 'Encore une partie !'),
+        practice !== null ? h('button', { class: 'btn ghost big', type: 'button', onclick: () => navigate(`#/play/${cat.id}`) }, 'Revenir à mon niveau') : null,
+        practice === null && unlockedLevels(profile, cat) > 0 ? h('button', { class: 'btn ghost big', type: 'button', onclick: pickLevel }, 'Choisir un niveau') : null,
         h('button', { class: 'btn ghost big', type: 'button', onclick: () => navigate('#/home') }, 'Menu')),
     );
     main.replaceWith(card);
     dots.remove();
     keyMap = {};
-    continueFn = () => navigate(`#/play/${cat.id}`);
+    continueFn = () => navigate(again);
     card.querySelector('.btn')?.focus({ preventScroll: true });
   }
 
