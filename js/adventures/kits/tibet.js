@@ -143,7 +143,7 @@ function hornTone(c, t0, env, add, { midi, to, dur, bright = 1, tune = 0 }) {
 const HORN = 0.17;
 /** Dungchen : une trompe de métal longue de plusieurs mètres, au souffle lent. */
 function dungchen(midi, { dur = 2, vel = 0.75, to = null, ...opts } = {}) {
-  dur = Math.max(0.35, dur);
+  dur = Math.max(1.5, dur); // une trompe pareille ne sait pas faire de note courte
   const out = Math.min(0.42, 0.2 + dur * 0.06);
   return voice(opts, dur + out * 3, (c, t0, env, add) => {
     const amp = vel * HORN;
@@ -333,7 +333,7 @@ function chantTone(c, t0, env, add, { midi, to, dur }) {
 const CHANT = 0.115;
 /** Le chant grave des monastères, d'un seul souffle. Ce sont des sons, jamais des paroles. */
 function tibetChant(midi, { dur = 2, vel = 0.75, to = null, ...opts } = {}) {
-  dur = Math.max(0.3, dur);
+  dur = Math.max(midi < 46 ? 2.4 : 0.3, dur); // très grave : le temps que la petite note se montre
   return voice(opts, dur + 0.6, (c, t0, env, add) => {
     const amp = vel * CHANT * (midi < 46 ? 1.25 : midi < 64 ? 1.35 : 1);
     env.gain.setValueAtTime(0.0001, t0);
@@ -535,7 +535,7 @@ function relayScene(who, foggy) {
     <g class="tibet-file"></g>${foggy ? `<rect x="${now + 2}" y="${tashi - 26}" width="${w - now}" height="52" fill="url(#tibetFutur)"/>${cloud(430, tashi, 0.52)}${cloud(560, tashi + 4, 0.42)}` : ''}
     <g clip-path="url(#tibetPasse)"><g class="tibet-somme"></g></g>
     <path d="M${now} 30V${all + 18}" stroke="${INK}" stroke-width="3.4" stroke-linecap="round"/><circle cx="${now}" cy="28" r="6" fill="${INK}"/>
-    ${face}<g transform="translate(18 ${me}) scale(.86)">${trumpet(80, 0.95)}</g><g font-family="inherit" font-weight="800" font-size="15" fill="${INK}"><text x="${now + 10}" y="${all + 5}">◀ le son des deux trompes</text></g></svg>`;
+    ${face}<g transform="translate(18 ${me}) scale(.86)">${trumpet(80, 0.95)}</g><g font-family="inherit" font-weight="800" font-size="21" fill="${INK}"><text x="${now + 10}" y="${all + 7}">◀ le son des deux trompes</text></g></svg>`;
 }
 /**
  * Tashi tient une très longue note, puis reprend son souffle. L'enfant souffle à son tour, avant la fin de la note et
@@ -573,7 +573,7 @@ function tibetRelais(api, spec, level) {
   }
   const label = (from, to) => {
     const t = document.createElementNS(NS, 'text');
-    for (const [k, v] of Object.entries({ x: nowX + ((from + to) / 2) * speed, y: tashi + 5, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 800, fill: '#8a6fae' })) t.setAttribute(k, v);
+    for (const [k, v] of Object.entries({ x: nowX + ((from + to) / 2) * speed, y: tashi + 6, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 800, fill: '#8a6fae' })) t.setAttribute(k, v);
     t.textContent = 'pfff';
     file.append(t);
   };

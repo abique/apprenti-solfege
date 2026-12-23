@@ -54,9 +54,9 @@ const flip = (inner) => `<g transform="translate(120 0) scale(-1 1)">${inner}</g
 const both = (inner) => inner + flip(inner);
 const pema = {
   name: 'Pema', body: '#d8c0a0', belly: '#fbf1e2', whiskers: true,
-  back: both('<ellipse cx="25" cy="41" rx="15.5" ry="17" transform="rotate(-24 25 41)" fill="#cdb18c" stroke="#8a6f52" stroke-width="2.4"/><ellipse cx="26" cy="43" rx="9.6" ry="11" transform="rotate(-24 26 43)" fill="#8d7063"/><path d="M12.5 36Q16 26 26 25" fill="none" stroke="#fffaf0" stroke-width="3.2" stroke-linecap="round"/>'),
+  back: both('<ellipse cx="25" cy="41" rx="15.5" ry="17" transform="rotate(-24 25 41)" fill="#cdb18c" stroke="#8a6f52" stroke-width="2.4"/><ellipse cx="26" cy="43" rx="9.6" ry="11" transform="rotate(-24 26 43)" fill="#8d7063"/><path d="M12.5 36Q16 26 26 25" fill="none" stroke="#fffaf0" stroke-width="2.4" stroke-linecap="round"/>'),
   extra: '<path d="M42 59Q33 58 31 66M78 59Q87 58 89 66" fill="none" stroke="#fbf1e2" stroke-width="4" stroke-linecap="round"/><ellipse cx="60" cy="82" rx="17" ry="10" fill="#fbf1e2"/>',
-  front: '<path d="M55.5 73.5Q60 70.5 64.5 73.5Q63 77.5 60 78Q57 77.5 55.5 73.5Z" fill="#6b4436"/><g fill="none" stroke-linecap="round"><path d="M23 82L96 90M20 88L98 83M24 94L95 95M22 85L12 78M22 89L9 89M26 94L14 100M95 90L108 95M97 84L110 79M95 94L106 102" stroke="#a87a28" stroke-width="4.6"/><path d="M23 82L96 90M20 88L98 83M24 94L95 95M22 85L12 78M22 89L9 89M26 94L14 100M95 90L108 95M97 84L110 79M95 94L106 102" stroke="#f0cb63" stroke-width="2.5"/><path d="M34 80L84 96M36 96L86 81" stroke="#8fb558" stroke-width="2.6"/></g><g stroke-width="1.2"><circle cx="110" cy="78" r="5.6" fill="#ff9fb8" stroke="#c9607f"/><circle cx="110" cy="78" r="2" fill="#ffe08a"/><circle cx="11" cy="77" r="4.8" fill="#9db8ff" stroke="#5f78c0"/><circle cx="11" cy="77" r="1.7" fill="#ffe08a"/><circle cx="107" cy="103" r="3.6" fill="#fff" stroke="#b8a47c"/></g><g fill="#cdb18c" stroke="#8a6f52" stroke-width="2"><ellipse cx="42" cy="95" rx="6.6" ry="5.6" transform="rotate(16 42 95)"/><ellipse cx="78" cy="95" rx="6.6" ry="5.6" transform="rotate(-16 78 95)"/></g>',
+  front: '<path d="M55.5 73.5Q60 70.5 64.5 73.5Q63 77.5 60 78Q57 77.5 55.5 73.5Z" fill="#6b4436"/><g fill="none" stroke-linecap="round"><path d="M23 82L96 90M20 88L98 83M24 94L95 95M22 85L12 78M22 89L9 89M26 94L14 100M95 90L108 95M97 84L110 79M95 94L106 102" stroke="#a87a28" stroke-width="4.6"/><path d="M23 82L96 90M20 88L98 83M24 94L95 95M22 85L12 78M22 89L9 89M26 94L14 100M95 90L108 95M97 84L110 79M95 94L106 102" stroke="#f0cb63" stroke-width="2.5"/><path d="M30 91L15 84M92 87L112 88" stroke="#8fb558" stroke-width="2.6"/></g><g stroke-width="1.2"><circle cx="110" cy="78" r="5.6" fill="#ff9fb8" stroke="#c9607f"/><circle cx="110" cy="78" r="2" fill="#ffe08a"/><circle cx="11" cy="77" r="4.8" fill="#9db8ff" stroke="#5f78c0"/><circle cx="11" cy="77" r="1.7" fill="#ffe08a"/><circle cx="107" cy="103" r="3.6" fill="#fff" stroke="#b8a47c"/></g><g fill="#cdb18c" stroke="#8a6f52" stroke-width="2"><ellipse cx="42" cy="95" rx="6.6" ry="5.6" transform="rotate(16 42 95)"/><ellipse cx="78" cy="95" rx="6.6" ry="5.6" transform="rotate(-16 78 95)"/></g>',
 };
 const dawa = {
   name: 'Dawa', body: '#c98a45', belly: '#f3cf94',
@@ -163,15 +163,15 @@ const COMPOSE = {
 const FINALE = ['aube', 'vent', 'oies', 'aube'].map((id) => COMPOSE.cards.find((c) => c.id === id).notes);
 
 /** Une demande de courbe, ou la même mélodie en marches. */
-const glideScore = (id) => ({ pulse: 0.34, parts: [{ instrument: 'tibetChant', notes: sung(id, 14), vel: 0.85 }] });
-const STAIRS = tune('B2 D3 F3 G#3 A3:2 G#3 F3 D3 B2:3');
+const glideScore = (id) => ({ pulse: 0.46, parts: [{ instrument: 'tibetChant', notes: sung(id, 14), vel: 0.85 }] });
+const STAIRS = tune('B2:2 D3:2 E3:2 G3 A3:2 G3 E3:2 D3:2 B2:3');
 
 export default {
   id: 'tibet',
   title: 'Le nuage qui écoutait',
   subtitle: 'Des trompes immenses, un toit qui danse et un nuage très bien élevé',
   color: '#9b3f52',
-  icon: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M2 45L16 21L21 28L31 8L46 45Z" fill="currentColor"/><path d="M31 8L25 20L28.6 23L31.8 19.4L35 23L37.1 22.6Z" fill="#fff" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 41Q6 41 6 35.6Q6.4 31 11 31Q13 25 19 26.4Q24 23 28 28Q34.4 26.6 35.6 32.4Q40.4 32.8 40 37Q39.4 41 34.6 41Z" fill="#fff" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M16 34.4q2 1.8 4 0M26 34.4q2 1.8 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  icon: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M1 44L15 19L20 26L30 6L47 44Z" fill="currentColor" opacity=".45"/><path d="M30 6L23.4 19.2L27 22L31 17.6L35 22.4L36.6 20.8Z" fill="currentColor"/><path d="M12 43Q4.5 43 5 35.8Q5.6 30.4 11 30.8Q13 24 19.6 25.4Q25 21.6 29.4 27.4Q36.6 25.8 37.8 32.2Q43.6 32.6 43 37.8Q42.2 43 36.4 43Z" fill="currentColor"/><path d="M15.4 34q2.4 2.4 4.8 0M27 34q2.4 2.4 4.8 0M21.8 37.6q1.8 1.4 3.6 0" fill="none" stroke="#9b3f52" stroke-width="2.1" stroke-linecap="round"/></svg>',
   intro: 'Tout en haut des montagnes, un nuage s’est posé sur le monastère, il y a trois semaines… et il ne veut plus partir ! On a crié. On a soufflé. On a même agité des écharpes. Rien à faire. {ami} et toi, vous allez monter voir ce qu’il attend.',
   outro: 'Le nuage a écouté jusqu’au dernier petit bout de son. Puis il est parti vers la mer, sur la pointe des pieds. Au monastère, on lui garde une place au fond : il a promis de revenir. Tu peux rejouer chaque étape, et lui composer une autre fin quand tu veux.',
   // Peu de notes, beaucoup d'air : la flûte et le luth se répondent de loin, et les trompes tiennent le fond.
@@ -203,7 +203,7 @@ export default {
     <path d="M0 300Q140 274 322 296L330 340H0ZM402 340L408 292Q540 262 680 270V340Z" fill="#79a35f"/>
     ${monastery(392, 166, 0.86)}
     ${flags([478, 92], [604, 58], 20, 9, 14)}${flags([640, 64], [680, 44], 5, 3, 13)}<path d="M622 66V30" stroke="#8a5a3c" stroke-width="4" stroke-linecap="round"/><path d="M604 76Q612 60 622 62Q634 60 642 76Z" fill="#b3b7c9" stroke="#7f849c" stroke-width="2"/>
-    <g transform="translate(20 306)">${put(trumpet(112, 1), 0, 0, 1, 2)}${put(trumpet(112, 1), 14, 19, 1, 4)}</g>
+    <g transform="translate(16 297)">${put(trumpet(112, 0.92), 0, 0, 1, 1)}${put(trumpet(112, 0.92), 16, 21, 1, 1)}</g>
     ${hay(140, 250, 0.52)}${hay(232, 242, 0.42)}${hay(116, 262, 0.4)}
     <g transform="translate(222 316)"><path d="M-34 6V-22H34V6Z" fill="#fffaf0" stroke="#c9b6a8" stroke-width="1.8"/>${frieze(-36, 36, -27, 8)}${pane(-16, -2, 9, 12)}${pane(16, -2, 9, 12)}${rammer(-12, -27, 0.34)}${rammer(8, -27, 0.34)}</g>
     <g><path d="M306 278Q354 296 416 262" fill="none" stroke="#7a4a2c" stroke-width="7"/><path d="M306 278Q354 296 416 262" fill="none" stroke="#d9a066" stroke-width="4" stroke-dasharray="5 3"/><path d="M306 258Q356 280 416 242M306 254V282M416 238V266" fill="none" stroke="#7a4a2c" stroke-width="3" stroke-linecap="round"/><path d="M322 264V284M340 270V288M358 271V287M376 266V282M396 254V273" stroke="#7a4a2c" stroke-width="1.8"/></g>
@@ -306,7 +306,7 @@ export default {
         title: 'Chanter pour taper ensemble',
         text: 'Comment taper tous au même moment, sans chef qui compte ? On chante ! Le chant donne la pulsation : le bâton tombe avec la voix, et les pieds dansent entre les coups. Un groupe chante, puis l’autre lui répond. On oublie qu’on travaille.',
         demos: [
-          { label: 'Chacun à son idée', score: { pulse: 0.27, parts: [{ instrument: 'tibetDame', notes: MESSY, vel: 0.75 }] } },
+          { label: 'Chacun à son idée', score: { pulse: 0.27, parts: [{ instrument: 'tibetDame', notes: join(MESSY, MESSY), vel: 0.75 }] } },
           { label: 'Le bâton et le pied', score: { pulse: 0.27, parts: [{ instrument: 'tibetDame', notes: join(...Array(4).fill(work(WORK))), vel: 0.8 }] } },
           { label: 'Avec le chant', score: { pulse: 0.27, parts: [{ instrument: 'lingbu', notes: join(CALL, rest(8), CALL2, rest(8)), vel: 0.7 }, { instrument: 'dranyen', notes: join(rest(8), REPLY, rest(8), REPLY), vel: 0.9 }, { instrument: 'tibetDame', notes: join(...Array(4).fill(work(WORK))), vel: 0.7 }] } },
         ],
@@ -342,8 +342,8 @@ export default {
         title: 'Cinq notes qui flottent',
         text: 'Ma chanson n’a que cinq notes : Ré, Mi, Sol, La et Do. Pas de Fa, pas de Si ! Alors elle n’est ni tout à fait gaie, ni tout à fait triste : elle flotte. Et sur le dranyen, les cordes vont deux par deux, comme des jumelles. On les pince ensemble, et la note scintille.',
         demos: [
-          { label: 'Avec Fa et Si', score: { pulse: 0.36, parts: [{ instrument: 'dranyen', notes: modeTune('re', RE, '1 2 3 4 5 6 7 8:3'), vel: 0.9 }] } },
-          { label: 'Seulement cinq notes', score: { pulse: 0.36, parts: [{ instrument: 'dranyen', notes: modeTune('tibetNuage', RE, '1 2 3 4 5 6:3'), vel: 0.9 }] } },
+          { label: 'Avec Fa et Si', score: { pulse: 0.36, parts: [{ instrument: 'dranyen', notes: modeTune('re', RE, '1 2 3 4 5 6 7 8:2 7 6 5 4 3 2 1:3'), vel: 0.9 }] } },
+          { label: 'Seulement cinq notes', score: { pulse: 0.36, parts: [{ instrument: 'dranyen', notes: modeTune('tibetNuage', RE, '1 2 3 4 5 6:2 5 4 3 2 1:3'), vel: 0.9 }] } },
           { label: 'La chanson, en promenade', score: { pulse: 0.36, parts: [{ instrument: 'dranyen', notes: BRIDGE, vel: 0.95 }] } },
           { label: 'La même, pour danser', score: { pulse: 0.2, parts: [{ instrument: 'dranyen', notes: join(BRIDGE, BRIDGE), vel: 0.95 }, { instrument: 'dranyen', notes: strum(64), vel: 0.4 }, { instrument: 'tibetDame', notes: join(rest(32), ...Array(4).fill(work('D-p-D-pp'))), vel: 0.42 }] } },
         ],
@@ -380,6 +380,7 @@ export default {
           { label: 'Une voix très, très grave', score: { pulse: 0.5, parts: [{ instrument: 'tibetChant', notes: held(15, [38, 0, 13]), vel: 0.95 }] } },
           { label: 'La petite note cachée dedans', score: { pulse: 0.5, parts: [{ instrument: 'lingbu', notes: held(20, [81, 0, 2.6], [81, 3.4, 2.6]), vel: 0.4 }, { instrument: 'tibetChant', notes: held(20, [38, 6.6, 12]), vel: 0.95 }] } },
         ],
+        pads: { instrument: 'tibetChant', midis: [38, 40, 43, 45], text: 'Essaie la voix grave, et tends l’oreille : quand la grosse note change, la petite note cachée change aussi.' },
         truth: 'Faire attention à une seule chose, son souffle ou un son, et y revenir doucement quand on pense à autre chose : c’est une façon de méditer. Suivre sa respiration est un des plus anciens exercices du bouddhisme. Beaucoup de gens le font aussi sans être bouddhistes. Il n’y a rien à gagner, et rien à rater.',
         legendTitle: '🥣 Et les « bols chantants tibétains » ?',
         legend: 'On dit souvent que ces bols sont très anciens, et qu’ils viennent des monastères du Tibet. Mais ceux qui ont cherché n’en ont trouvé aucune preuve ! C’étaient des bols ordinaires, pour manger ou pour les offrandes. On a commencé à en jouer ainsi vers 1970, et la mode a fait le tour du monde. Le son est joli quand même.',
