@@ -34,6 +34,8 @@ Lire d'abord `js/adventures/egypte.js` (le modèle le plus complet), `inde.js` e
 
 - Un rythme ne fait jamais attendre : après l'exemple, la mesure **tourne en boucle** et l'enfant entre quand il veut. Le défi `rhythm` le fait tout seul (`patterns`, `pulse`, `group`, `bar`, `hint` ; en option `draw`, `need`, `ear`, `ghost`, `playText`). Un défi de rythme inédit s'appuie sur `rhythmGame` de `js/rhythmLoop.js`, qui fournit la boucle, le jugement, la ligne de retour (où sont tombés les coups) et l'aide ; jamais sur un cycle « j'écoute, je joue, on me juge ». Modèles : `japonDonka` (deux sons), `indeTala` (une roue), `sentierTour` (chacun son tour).
 - L'enfant peut produire **tous les sons de l'exemple**, au doigt, à la souris et au clavier. `rhythm` montre deux boutons dès que ses rythmes mêlent X (fort) et x (léger) ; `labels` les renomme. Un défi inédit appelle `rhythmKeys(api.key, premier, second?)` : la main gauche pour un son, la droite pour l'autre, et `keyHint` l'écrit à l'écran.
+- Deux mains qui tombent ensemble : `{ kind: 'gauche', also: 'droite' }` dans `steps` ; chaque main est jugée. `playText` peut être une fonction de la manche.
+- Un défi inédit sans `skill` reste toujours au niveau 0 : choisir l'exercice dont il suit le niveau (`reading`, `listening`, `intervals`…).
 - Le kit déclare ces défis dans `rhythms: ['<type>']` : ils se rejouent alors dans « Jeux de rythme ».
 - Les phrases du défi `echo` et de la Mémoire viennent de `js/melody.js` : de vrais motifs, avec des silences. Une gamme offerte à la Mémoire indique son instrument (`sound`) et son caractère (`style` : 'simple' ou 'vif').
 - Peu de répétitions : quatre à six questions par défi suffisent, et on n'entend pas deux fois la même.
@@ -74,4 +76,4 @@ node dev/aventure.mjs jouer <id> [étape] [niveau] # un robot joue les défis, e
 node dev/aventure.mjs sons <id>                   # justesse et volume
 ```
 
-Ce qui a déjà mal tourné, à regarder exprès : une rivière qui ressemble à une route, des oreilles coupées par le bord, un personnage caché par le décor, un élément important caché sur téléphone, un instrument avec le mauvais nombre de cordes, un mot coupé ou un signe de ponctuation seul à la ligne, des étapes posées sur le dessin qu'elles désignent, deux personnages qui se ressemblent.
+Ce qui a déjà mal tourné, à regarder exprès : une rivière qui ressemble à une route, des oreilles coupées par le bord, un personnage caché par le décor, un élément important caché sur téléphone, un instrument avec le mauvais nombre de cordes, une ombre (`filter: drop-shadow`) posée sur un groupe de touches et qui dédouble les noms des notes, un mot coupé ou un signe de ponctuation seul à la ligne, des étapes posées sur le dessin qu'elles désignent, deux personnages qui se ressemblent.
