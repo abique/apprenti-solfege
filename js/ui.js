@@ -48,6 +48,12 @@ export function shuffle(arr) {
 }
 
 /** Relance une animation CSS sur un élément. */
+/**
+ * Pour un bouton qui fait de la musique : il répond au toucher, sans attendre que le doigt se lève.
+ * Un clic sans doigt ni souris vient du clavier (Entrée) ou d'un lecteur d'écran. À étaler dans h('button', { ...onTouch(fn) }).
+ */
+export const onTouch = (fn) => ({ onpointerdown: (e) => { if (!e.button) fn(e); }, onclick: (e) => { if (e.detail === 0) fn(e); } });
+
 export function animate(el, cls) {
   el.classList.remove(cls);
   el.getBoundingClientRect(); // aussi pour les dessins SVG, qui n'ont pas d'offsetWidth

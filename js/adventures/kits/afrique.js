@@ -318,8 +318,8 @@ function afriqueDjembe(api, spec, level) {
   const next = () => { const { name, hits, pulse } = rounds[round]; game.start({ name, pulse, steps: djembeSteps(hits) }); };
 
   function strike(sound) {
-    animate(zones[sound], 'tape');
     playInstrument('djembe', DJEMBE[sound], { quiet: true, kind: 'sfx', vel: 0.9 });
+    animate(zones[sound], 'tape');
     const got = game.hit(sound);
     if (got?.good) animate(cells[got.step], 'juste');
   }

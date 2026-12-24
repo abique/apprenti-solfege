@@ -10,7 +10,7 @@ const CORE = [
   'icons/icon-192.png',
   'js/main.js',
   'js/music.js',
-  'js/audio.js',
+  'js/audio.js', 'js/clock.js', 'js/screens/latency.js',
   'js/pitch.js',
   'js/midi.js',
   'js/storage.js',

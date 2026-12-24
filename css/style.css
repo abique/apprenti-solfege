@@ -939,7 +939,7 @@ input[type="range"] { accent-color: var(--lav); width: min(320px, 100%); height:
 
 /* Tuyaux de flûte et cordes de lyre */
 .pads { display: flex; justify-content: center; gap: clamp(3px, 1vw, 8px); width: min(100%, 540px); --len: 176px; }
-.pad { flex: 1 1 0; min-width: 0; max-width: 84px; padding: 0; border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; font-weight: 800; user-select: none; }
+.pad { flex: 1 1 0; min-width: 0; max-width: 84px; padding: 0; border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; font-weight: 800; user-select: none; touch-action: none; }
 .pad small { color: var(--ink-soft); font-weight: 700; font-size: 0.8rem; }
 .pad-body { width: 100%; display: block; margin-bottom: 5px; }
 .pads-flute .pad-body {
@@ -1036,6 +1036,14 @@ input[type="range"] { accent-color: var(--lav); width: min(320px, 100%); height:
 .coups-buts i.fait { border-style: solid; border-color: #bfe9d6; }
 .coups-tete { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--ink); opacity: 0; }
 .coups-tour { transition: opacity 0.7s; }
+/* Banc d'essai des retards (réglages) */
+.retards { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; color: var(--ink-soft); font-weight: 700; }
+.retards strong { color: var(--ink); display: inline-block; min-width: 5.5em; }
+.banc:not([hidden]) { display: grid; gap: 12px; justify-items: center; }
+.banc .coups { width: min(100%, 520px); }
+.banc .switch { width: min(100%, 520px); }
+.banc .switch input { flex: 1; }
+.banc .muted { margin: 0; text-align: center; }
 .coups-tour.vieux { opacity: 0.28; }
 /* La forme aide autant que la couleur : grand trait (juste), trait fin (presque), petit rond vide (en trop). */
 .coups-tour b { position: absolute; transform: translate(-50%, -50%); width: 9px; height: 25px; border-radius: 5px; background: #1fae78; }

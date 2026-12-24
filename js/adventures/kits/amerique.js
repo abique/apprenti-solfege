@@ -12,7 +12,7 @@ import { companionSVG } from '../../companion.js';
 import { filter, gain, glide, noise, osc, playInstrument, voice } from '../../instruments.js';
 import { freqOfMidi } from '../../music.js';
 import { keyHint, rhythmGame, rhythmKeys } from '../../rhythmLoop.js';
-import { animate, fr, h } from '../../ui.js';
+import { animate, fr, h, onTouch } from '../../ui.js';
 
 // ---------- Instruments mélodiques ----------
 /** Flûte de cèdre : une attaque soufflée qui part un peu plus bas, un son rond, un vibrato lent qui arrive après coup. */
@@ -340,7 +340,7 @@ function sentierAccord(api, spec, level) {
   let busy = false;
   let timers = [];
 
-  const drum = (label, who) => h('button', { class: `accord-tambour ${who}`, type: 'button', onclick: () => { hush(); hit(who); } }, h('span', { class: 'accord-dessin' }), h('strong', {}, label));
+  const drum = (label, who) => h('button', { class: `accord-tambour ${who}`, type: 'button', ...onTouch(() => { hush(); hit(who); }) }, h('span', { class: 'accord-dessin' }), h('strong', {}, label));
   const model = drum(spec.modelLabel, 'modele');
   const mine = drum('Le tien', 'mien');
   const looser = h('button', { class: 'btn accord-plus', type: 'button', onclick: () => turn(-1) }, h('span', { 'aria-hidden': 'true' }, '⬇'), h('span', {}, 'Détendre', h('small', {}, 'plus grave')));
@@ -351,12 +351,12 @@ function sentierAccord(api, spec, level) {
 
   const sound = (who) => notes[who === 'mien' ? pos : target];
   function hush() { stopMusic(); timers.splice(0).forEach(clearTimeout); }
-  function hit(who, delay = 0) {
+  function hit(who, delay) {
     playInstrument('tambourEau', sound(who), { delay, dur: 0.9, vel: 0.95 });
-    timers.push(api.later(() => animate(who === 'mien' ? mine : model, 'frappe'), delay * 1000 + 20));
+    timers.push(api.later(() => animate(who === 'mien' ? mine : model, 'frappe'), (delay ?? 0) * 1000 + 20));
   }
   /** Le modèle, puis le sien : c'est en comparant qu'on accorde. */
-  function compare() { if (busy) return; hush(); hit('modele'); hit('mien', 0.75); }
+  function compare() { if (busy) return; hush(); hit('modele', 0); hit('mien', 0.75); }
   function draw() {
     mine.firstChild.innerHTML = drumSVG(notes.length > 1 ? pos / (notes.length - 1) : 1);
     looser.disabled = busy || pos === 0;

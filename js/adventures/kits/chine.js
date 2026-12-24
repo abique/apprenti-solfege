@@ -10,7 +10,7 @@ import { filter, gain, noise, osc, playInstrument, voice } from '../../instrumen
 import { bed, between, calls } from '../../ambience.js';
 import { freqOfMidi, midiToNote, noteName, noteSubName, STEP_COLORS } from '../../music.js';
 import { keyHint, rhythmGame, rhythmKeys } from '../../rhythmLoop.js';
-import { animate, fr, h, shuffle } from '../../ui.js';
+import { animate, fr, h, onTouch, shuffle } from '../../ui.js';
 
 // ---------- Cordes pincées ----------
 /**
@@ -527,7 +527,7 @@ function chineChiffres(api, spec, level) {
   // Les cordes. Au clavier, on tape le chiffre lui-même : les cases vides gardent la place du 4 et du 7, qui n'ont pas de corde.
   const strings = [...midis].sort((a, b) => a - b).map((midi, i) => {
     const n = midiToNote(midi);
-    const b = h('button', { class: 'pad', type: 'button', style: `--c:${STEP_COLORS[n.step]};--i:${i};--n:${midis.length};order:${i}`, onclick: () => pluck(midi, b) },
+    const b = h('button', { class: 'pad', type: 'button', style: `--c:${STEP_COLORS[n.step]};--i:${i};--n:${midis.length};order:${i}`, ...onTouch(() => pluck(midi, b)) },
       h('span', { class: 'pad-body', 'aria-hidden': 'true' }), h('strong', {}, noteName(n)), h('small', {}, noteSubName(n, api.secondary)));
     return { midi, b };
   });

@@ -4,6 +4,7 @@
 //   japonMa    : sentir la longueur d'un silence (le « ma »), et jouer la dernière note au bon moment.
 import { registerKit } from '../kit.js';
 import { judgeTaps } from '../challenges.js';
+import { tapTime } from '../../clock.js';
 import { keyHint, rhythmGame, rhythmKeys } from '../../rhythmLoop.js';
 import { getCtx, stopMusic } from '../../audio.js';
 import { filter, gain, noise, osc, playInstrument, plucked, pluckSamples, voice } from '../../instruments.js';
@@ -473,7 +474,7 @@ function japonMa(api, spec, level) {
   }
   function tap() {
     if (!waiting) { animate(pad, 'nudge'); return; }
-    const t = getCtx().currentTime;
+    const t = tapTime();
     if (t < waiting.from) { animate(pad, 'nudge'); return; } // la grue n'a pas fini sa phrase
     const { target, beats } = waiting;
     const verdict = judgeMa(target, t, beats, pulse, misses);

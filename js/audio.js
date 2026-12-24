@@ -10,14 +10,31 @@ let pianoWave = null;
 let volume = 0.8;
 let sfxEnabled = true;
 let busyUntil = 0;
+let quick = null; // sortie directe, pour les frappes
+let frozen = null;
+let safe = false;
 const voices = new Set();
 
 const FADE = 0.012; // constante de temps du fondu d'arrêt (≈ 50 ms pour être inaudible)
 
+/** Avance prise sur les sons programmés (une mélodie, un tambour) : le temps de les fabriquer. */
+export const LEAD = 0.03;
+/** Le compresseur de sortie garde le son 6 ms pour prévoir ses pointes. Les frappes ne passent pas par lui. */
+export const COMPRESSOR_LAG = 0.006;
+const QUICK_GAIN = 1.5; // le compresseur remonte un peu le niveau : la sortie directe fait pareil
+
+/**
+ * Réglage du son, à choisir avant le premier son : par défaut la latence la plus courte que l'appareil accepte (souvent
+ * 128 échantillons) ; « sûr » laisse le navigateur choisir, pour un appareil trop lent où le son craquerait.
+ */
+export function setSafeAudio(on) {
+  safe = on;
+}
+
 export function getCtx() {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
-    ctx = new AC({ latencyHint: 'interactive' });
+    ctx = new AC({ latencyHint: safe ? 'interactive' : 0 });
 
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -16;
@@ -25,11 +42,28 @@ export function getCtx() {
     comp.ratio.value = 4;
     comp.attack.value = 0.003;
     comp.release.value = 0.25;
-    comp.connect(ctx.destination);
+    // Deux chemins, un arrondi commun pour ne jamais saturer :
+    //   musique ─► master ─► compresseur (+ 6 ms) ─┐
+    //   frappes ─► quick ──────────────────────────┴─► arrondi ─► sortie
+    const soft = softClip();
+    comp.connect(soft);
+    // Firefox repart d'un compresseur neuf après un silence, ou quand le son passe de mono à stéréo (la réverbération) :
+    // il écrase alors l'attaque de la première note (×0,4 au lieu de ×1,6). Toujours en stéréo, et toujours nourri d'un
+    // signal constant inaudible (-160 dB), il garde son réglage.
+    comp.channelCount = 2;
+    comp.channelCountMode = 'explicit';
+    const awake = ctx.createConstantSource();
+    awake.offset.value = 1e-8;
+    awake.connect(comp);
+    awake.start();
 
     master = ctx.createGain();
     master.gain.value = volume;
     master.connect(comp);
+
+    quick = ctx.createGain();
+    quick.gain.value = volume * QUICK_GAIN;
+    quick.connect(soft);
 
     dry = ctx.createGain();
     dry.connect(master);
@@ -40,6 +74,31 @@ export function getCtx() {
   }
   if (ctx.state === 'suspended') ctx.resume().catch(() => {});
   return ctx;
+}
+
+/** Transparent jusqu'à 0,7, puis de plus en plus doux, sans dépasser 1 ni retarder le son. */
+function softClip() {
+  const half = ctx.createGain();
+  half.gain.value = 0.5; // la courbe couvre ainsi les niveaux de -2 à 2
+  const shaper = ctx.createWaveShaper();
+  shaper.curve = Float32Array.from({ length: 4097 }, (_, i) => {
+    const x = (i - 2048) / 1024;
+    const a = Math.abs(x);
+    return Math.sign(x) * (a <= 0.7 ? a : 0.7 + 0.29 * Math.tanh((a - 0.7) / 0.29));
+  });
+  half.connect(shaper).connect(ctx.destination);
+  return half;
+}
+
+/** Quand commence un son : tout de suite, dans le prochain bloc, s'il répond à un geste (pas de `delay`), sinon à l'heure prévue. */
+export function startTime(delay) {
+  const now = frozen ?? getCtx().currentTime;
+  return delay === undefined ? now : now + LEAD + delay;
+}
+/** Programme plusieurs sons d'après la même heure, même si les fabriquer prend du temps. */
+export function together(fn) {
+  frozen = getCtx().currentTime;
+  try { fn(); } finally { frozen = null; }
 }
 
 function makeImpulse(c, seconds) {
@@ -110,7 +169,9 @@ function getPianoWave() {
 
 export function setVolume(v) {
   volume = v;
-  if (master) master.gain.setTargetAtTime(v, ctx.currentTime, 0.02);
+  if (!master) return;
+  master.gain.setTargetAtTime(v, ctx.currentTime, 0.02);
+  quick.gain.setTargetAtTime(v * QUICK_GAIN, ctx.currentTime, 0.02);
 }
 
 export function setSfx(enabled) {
@@ -133,10 +194,12 @@ function disconnectAll(nodes) {
  * qu'on peut donc toujours baisser proprement, même si la note n'a pas encore commencé.
  * @param {'music'|'sfx'|'ambient'} kind
  * @param {AudioNode|null} out  où l'envoyer (la musique d'ambiance a sa propre sortie) ; sinon, sortie et réverbération communes
+ * @param {boolean} now  elle répond à un geste. Une frappe prend le chemin le plus court ; une note tenue garde le
+ *   compresseur, sans quoi un accord plaqué saturerait.
  */
-export function makeVoice(kind, out = null) {
+export function makeVoice(kind, out = null, now = false) {
   const vca = ctx.createGain();
-  vca.connect(out || dry);
+  vca.connect(out || (now && kind === 'sfx' ? quick : dry));
   if (!out) vca.connect(reverb.input);
   const v = { kind, vca, sources: [], nodes: [vca] };
   voices.add(v);
@@ -172,18 +235,19 @@ export function setInstrument(play) {
 
 /**
  * Joue une note MIDI au son de piano doux (ou de l'instrument choisi par setInstrument).
+ * Sans `delay`, la note répond à un geste et part aussitôt ; avec `delay` (même 0), elle est programmée.
  * @param {number} midi
  * @param {{delay?:number, dur?:number, vel?:number, quiet?:boolean, kind?:'music'|'sfx'}} opts
  */
-export function playNote(midi, { delay = 0, dur = 1.4, vel = 0.75, quiet = false, kind = 'music', out = null } = {}) {
+export function playNote(midi, { delay, dur = 1.4, vel = 0.75, quiet = false, kind = 'music', out = null } = {}) {
   if (instrument && kind === 'music') return instrument(midi, { delay, dur, vel, quiet });
   const c = getCtx();
-  const t0 = c.currentTime + 0.03 + delay;
+  const t0 = startTime(delay);
   dur = Math.max(0.35, dur);
   const f = freqOfMidi(midi);
   // Les graves paraissent plus faibles : on compense un peu.
   const amp = vel * 0.3 * (1 + Math.max(0, 60 - midi) / 40) * (1 - Math.max(0, midi - 84) / 60);
-  const v = makeVoice(kind, out);
+  const v = makeVoice(kind, out, delay === undefined);
 
   const osc = c.createOscillator();
   osc.setPeriodicWave(getPianoWave());

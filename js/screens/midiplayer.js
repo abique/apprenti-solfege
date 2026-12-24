@@ -3,7 +3,8 @@ import { store } from '../storage.js';
 import { getMyPiece } from '../library/mystore.js';
 import { parseMidi } from '../midifile.js';
 import { createPiano, isBlack } from '../piano.js';
-import { getCtx, playNote, stopMusic } from '../audio.js';
+import { getCtx, LEAD, playNote, stopMusic } from '../audio.js';
+import { seenAt } from '../clock.js';
 import { h, BACK_ICON } from '../ui.js';
 
 const HAND_COLORS = ['#ff7eaa', '#4fb6ee', '#34c995', '#ffb52e', '#9b83ff', '#ff9a62'];
@@ -120,13 +121,14 @@ export function renderMidiPlayer({ app, navigate, onCleanup }, id) {
     for (const [m, k] of piano.keys) geometry.set(m, { x: k.offsetLeft, w: k.offsetWidth, black: isBlack(m) });
   }
 
-  function draw() {
+  function draw(ms) {
     raf = requestAnimationFrame(draw);
     const g = canvas.getContext('2d');
     const dpr = window.devicePixelRatio || 1;
     const W = canvas.width / dpr;
     const H = canvas.height / dpr;
-    const t = now();
+    // La note touche le clavier quand on l'entend, pas quand elle est programmée.
+    const t = playing ? Math.max(anchorSong, anchorSong + (seenAt(ms) - LEAD - anchorCtx) * speed) : anchorSong;
     const pps = H / VISIBLE_SECONDS;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, W, H);

@@ -1,6 +1,6 @@
 // Point d'entrée : routeur, fond animé, audio, MIDI, service worker.
 import { store } from './storage.js';
-import { getCtx, setVolume, setSfx, stopAll, playNote } from './audio.js';
+import { getCtx, setSafeAudio, setVolume, setSfx, stopAll, playNote } from './audio.js';
 import { enableMidi, onMidi } from './midi.js';
 import { renderProfiles } from './screens/profiles.js';
 import { renderProfileEdit } from './screens/profileEdit.js';
@@ -137,6 +137,7 @@ const unlockAudio = () => getCtx();
 window.addEventListener('pointerdown', unlockAudio, { passive: true });
 window.addEventListener('keydown', unlockAudio, { passive: true });
 
+setSafeAudio(Boolean(store.device.safeAudio));
 setVolume(store.device.volume);
 setSfx(store.device.sfx);
 if (store.device.midi) enableMidi();

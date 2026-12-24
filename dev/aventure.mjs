@@ -6,6 +6,7 @@
 //                                                        avec un dossier : un spectrogramme et un fichier .wav par étape
 //   node dev/aventure.mjs rythme  [jeu|tout] [niveau]   le robot joue les jeux de rythme
 //   node dev/aventure.mjs memoire [niveau|tout] [note|mesure] [tours]   le robot joue à la mémoire musicale
+//   node dev/aventure.mjs latence                      du geste au son dans chaque jeu de rythme, régularité, image et son
 //   node dev/aventure.mjs page   <route> <fichier.png> [LxH] [script.js]   une page, après un script facultatif
 // Chrome est lancé à part, avec un profil vide et temporaire, et l'appli est servie depuis ce dossier.
 // Le robot sait jouer les défis de challenges.js ; un défi inédit a le sien dans dev/robots/<type>.js (voir plus bas).
@@ -513,6 +514,14 @@ const commands = {
     for (let i = 0; i < levels.length; i += 4) await Promise.all(levels.slice(i, i + 4).map(run));
   },
 
+  /** Les retards : du geste au son, régularité du tambour, image et son (voir dev/latence.js). */
+  async latence() {
+    const t = await ready();
+    const r = await t.run("return (await import(new URL('dev/latence.js', document.baseURI).href)).default(T);");
+    console.log(r.text, r.ok && !t.problems.length ? '\n✔ tout est au point' : `\n✖ à regarder ${[...new Set(t.problems)].join(' ; ')}`);
+    if (!r.ok || t.problems.length) process.exitCode = 1;
+  },
+
   async page(route, file, size = '1100x860', script) {
     const [w, h] = size.split('x').map(Number);
     const t = await ready({ width: w, height: h, mobile: w < 500 });
@@ -524,7 +533,7 @@ const commands = {
 };
 
 try {
-  if (!commands[command]) throw new Error('Usage : node dev/aventure.mjs photos|jouer|sons|ambiances <aventure>, ou rythme|memoire … (voir le début du fichier)');
+  if (!commands[command]) throw new Error('Usage : node dev/aventure.mjs photos|jouer|sons|ambiances <aventure>, ou rythme|memoire|latence … (voir le début du fichier)');
   await commands[command](...args);
 } catch (e) {
   console.error(e.message);

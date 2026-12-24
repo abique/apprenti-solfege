@@ -5,7 +5,7 @@ import { bed, between, calls } from '../../ambience.js';
 import { filter, gain, noise, osc, playInstrument, voice } from '../../instruments.js';
 import { freqOfMidi, midiToNote, noteName, noteSubName, STEP_COLORS } from '../../music.js';
 import { staffSVG } from '../../staff.js';
-import { animate, fr, h, shuffle } from '../../ui.js';
+import { animate, fr, h, onTouch, shuffle } from '../../ui.js';
 import { notePads } from '../challenges.js';
 import { registerKit } from '../kit.js';
 
@@ -213,12 +213,12 @@ function cristalPierres(api, spec, level) {
     busy = false;
     rocks = shuffle(order).map((midi, i) => {
       const r = { midi };
-      r.el = h('button', { class: 'pad cristal-rock', type: 'button', 'aria-label': `Pierre ${i + 1}`, style: `--k:${stoneSize(spec.scale, midi)}`, html: rock(i), onclick: () => {
+      r.el = h('button', { class: 'pad cristal-rock', type: 'button', 'aria-label': `Pierre ${i + 1}`, style: `--k:${stoneSize(spec.scale, midi)}`, html: rock(i), ...onTouch(() => {
         if (busy) return;
         playInstrument(spec.instrument, midi, { quiet: true });
         animate(r.el, 'ring');
         select(r);
-      } });
+      }) });
       return r;
     });
     heap.className = 'cristal-heap';

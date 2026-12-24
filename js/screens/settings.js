@@ -1,4 +1,5 @@
 // Réglages : noms des notes, son, clavier MIDI, sauvegarde.
+import { latencySection } from './latency.js';
 import { store } from '../storage.js';
 import { SECONDARY } from '../music.js';
 import { setVolume, setSfx, playNote, sfxGood } from '../audio.js';
@@ -50,7 +51,7 @@ function segmented(options, current, onChange) {
   return wrap;
 }
 
-export function renderSettings({ app, navigate }) {
+export function renderSettings({ app, navigate, onCleanup }) {
   const p = store.profile;
   const dev = store.device;
 
@@ -108,6 +109,7 @@ export function renderSettings({ app, navigate }) {
         h('h3', {}, 'Son'),
         h('label', { class: 'switch' }, '🔈', volume, '🔊'),
         h('label', { class: 'switch' }, sfx, 'Petits bruitages (bonne / mauvaise réponse)')),
+      latencySection({ onCleanup }),
       h('section', { class: 'card form-section' },
         h('h3', {}, 'Clavier MIDI'),
         h('label', { class: 'switch' }, midi, 'Utiliser un clavier MIDI'),

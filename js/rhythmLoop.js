@@ -6,8 +6,8 @@
 //   tapLine     : la ligne de retour, qui montre où chaque coup est tombé.
 //   rhythmGame  : le jeu complet (exemple, tours, conseils), pour les aventures et la section « Jeux de rythme ».
 //   judgeLap    : compare les coups d'un tour au modèle. judgeFree : pareil, sans tempo imposé (mémoire de rythme).
-import { getCtx, stopMusic } from './audio.js';
-import { store } from './storage.js';
+import { getCtx, LEAD, stopMusic, together } from './audio.js';
+import { gesture, halfFrame, heardAt, learnLag, seenAt, soundLag, tapTime } from './clock.js';
 import { h, fr, pick, animate } from './ui.js';
 
 // ---------- Juger ----------
@@ -104,13 +104,9 @@ export function judgeFree(expected, taps, pulse) {
 }
 
 // ---------- L'horloge ----------
-/** Retard entre le moment où un son est joué et celui où on l'entend (secondes), si le navigateur le connaît. */
-const soundDelay = () => Math.min(0.3, getCtx().outputLatency || 0);
-/** Retard moyen des coups sur cet appareil : son, écran tactile… Il s'apprend en jouant. */
-const tapDelay = () => store.device.tapDelay ?? soundDelay() + 0.02;
-
 /**
  * Une boucle : chaque tour est décrit par plan(n), et suit le précédent sans trou.
+ * Les coups et l'image sont placés sur l'heure du son entendu (voir clock.js).
  * @param {{
  *   plan: (n:number) => {steps:number, pulse:number},   le tour n (il peut porter d'autres informations)
  *   sound: (i:number, lap:object, delay:number) => void  programmer les sons du pas i
@@ -125,7 +121,7 @@ export function makeLoop({ plan, sound, tick, frame, lapEnd, gap }) {
   let raf = 0;
   let last = 0;
   let count = 0;
-  let delay = 0; // retard supposé des coups
+  let delay = 0; // ce que l'enfant ajoute aux retards connus de l'appareil
 
   function add(start) {
     const lap = { n: count, start, next: 0, shown: -1, ended: false, taps: [], ...plan(count) };
@@ -135,7 +131,7 @@ export function makeLoop({ plan, sound, tick, frame, lapEnd, gap }) {
   }
   const endOf = (lap) => lap.start + lap.steps * lap.pulse;
 
-  function run() {
+  function run(ms) {
     raf = requestAnimationFrame(run);
     const now = getCtx().currentTime;
     if (now - last > 0.7) { stop(); gap?.(); return; }
@@ -145,24 +141,25 @@ export function makeLoop({ plan, sound, tick, frame, lapEnd, gap }) {
     const ahead = now + Math.max(0.3, lap.pulse / 2 + 0.12);
     while (lap.start + lap.next * lap.pulse < ahead) {
       if (lap.next === lap.steps) { lap = add(endOf(lap)); continue; }
-      // L'horloge du son avance pendant qu'on prépare les sons : on la relit à chaque fois.
-      sound(lap.next, lap, Math.max(0, lap.start + lap.next * lap.pulse - getCtx().currentTime - 0.03));
+      // Tous les sons d'un pas partent de la même heure, même si les fabriquer prend un peu de temps.
+      const { next } = lap;
+      together(() => sound(next, lap, Math.max(0, lap.start + next * lap.pulse - getCtx().currentTime - LEAD)));
       lap.next++;
     }
-    const heard = now - soundDelay();
+    const seen = seenAt(ms);
+    const heard = heardAt();
     for (const l of [...laps]) {
-      const x = (heard - l.start) / l.pulse;
-      if (x >= 0 && x < l.steps) {
-        if (Math.floor(x) !== l.shown) { l.shown = Math.floor(x); tick?.(l.shown, l); }
-        frame?.(x, l);
-      }
-      if (!l.ended && now >= endOf(l) - l.pulse / 2 + delay + 0.04) {
+      const x = (seen - l.start) / l.pulse;
+      const step = Math.floor(x + halfFrame() / l.pulse);
+      if (step >= 0 && step < l.steps && step > l.shown) { l.shown = step; tick?.(step, l); }
+      if (x >= 0 && x < l.steps) frame?.(x, l);
+      if (!l.ended && heard >= endOf(l) - l.pulse / 2 + delay + 0.04) {
         l.ended = true;
         lapEnd?.(l);
         if (!raf) return; // la partie s'est arrêtée là
       }
     }
-    laps = laps.filter((l) => !l.ended || now < endOf(l) + 0.2);
+    laps = laps.filter((l) => !l.ended || heard < endOf(l) + 0.2);
   }
   function stop() {
     cancelAnimationFrame(raf);
@@ -181,13 +178,13 @@ export function makeLoop({ plan, sound, tick, frame, lapEnd, gap }) {
     get running() { return !!raf; },
     set delay(d) { delay = d; },
     get delay() { return delay; },
-    /** Range un coup dans son tour. @returns {{lap:object, tap:{t:number, kind?:string}}|null} t : secondes depuis le début du tour */
+    /** Range un coup dans son tour. @returns {{lap:object, tap:{t:number, by:string, kind?:string}}|null} t : secondes depuis le début du tour ; by : doigt, souris ou clavier */
     tap(kind) {
       if (!raf) return null;
-      const now = getCtx().currentTime;
-      const lap = laps.find((l) => !l.ended && now - delay >= l.start - l.pulse / 2 && now - delay < endOf(l) - l.pulse / 2);
+      const at = tapTime();
+      const lap = laps.find((l) => !l.ended && at - delay >= l.start - l.pulse / 2 && at - delay < endOf(l) - l.pulse / 2);
       if (!lap) return null;
-      const tap = { t: now - lap.start, ...(kind != null && { kind }) };
+      const tap = { t: at - lap.start, by: gesture().by, ...(kind != null && { kind }) };
       lap.taps.push(tap);
       return { lap, tap };
     },
@@ -282,6 +279,7 @@ export function rhythmGame({ later, kinds, anySound = false, hint, cells, guide,
   let errors = 0;
   let warm = true; // le premier tour ne compte pas s'il est incomplet : on prend le train en marche
   let sure = false; // le retard de l'appareil est connu
+  let by = 'souris'; // doigt, souris ou clavier
   let ghosts = 0; // place dans le cycle « avec le tambour, puis tout seul »
   let alone = []; // résultats des tours joués tout seul
 
@@ -341,6 +339,7 @@ export function rhythmGame({ later, kinds, anySound = false, hint, cells, guide,
     const got = loop.tap(kind);
     if (!got || !['play', 'ghost'].includes(got.lap.mode)) return null;
     const { lap, tap } = got;
+    by = tap.by;
     if (lap.mode === 'play') open(lap);
     const x = (tap.t - loop.delay) / lap.pulse;
     // Un premier avis tout de suite ; il est précisé à la fin du tour.
@@ -361,7 +360,8 @@ export function rhythmGame({ later, kinds, anySound = false, hint, cells, guide,
   }
   const verdict = (text, cls = '') => { word.textContent = fr(text); word.className = `coups-mot ${cls}`; animate(word, 'pop'); };
   const compare = (lap, options) => judgeLap(targets(lap), lap.taps, { length: lap.steps * lap.pulse, tolerance: tolerance(), guess: loop.delay, range: range(), anySound, ...options });
-  const range = () => (sure && bad < 2 ? [loop.delay - 0.11, loop.delay + 0.11] : [-0.12, 0.35]);
+  // Au début, on accepte large : un casque sans fil en retard, ou un enfant qui se cale sur le son de ses propres coups.
+  const range = () => (sure && bad < 2 ? [loop.delay - 0.11, loop.delay + 0.11] : [-0.12 - soundLag(), 0.35]);
   function drawLights() {
     const need = round.need ?? 2;
     lights.replaceChildren(...(need > 1 ? Array.from({ length: need }, (_, i) => h('span', { class: i < good ? 'on' : '' }, '★')) : []));
@@ -443,8 +443,8 @@ export function rhythmGame({ later, kinds, anySound = false, hint, cells, guide,
 
   function win() {
     const n = errors;
-    store.device.tapDelay = Math.round(loop.delay * 1000) / 1000;
-    store.saveDevice();
+    learnLag(by, loop.delay); // ce retard fait maintenant partie de l'appareil
+    loop.delay = 0;
     round = null;
     loop.stop(); // les sons déjà prévus finissent la mesure, jusqu'au premier temps
     ready(false);
@@ -475,7 +475,7 @@ export function rhythmGame({ later, kinds, anySound = false, hint, cells, guide,
     ghosts = 0;
     alone = [];
     examples = listen;
-    loop.delay = sure ? loop.delay : tapDelay();
+    if (!sure) loop.delay = 0;
     loop.start();
   }
   function example() {
@@ -537,7 +537,7 @@ export const keyHint = (text = 'Au clavier : la barre d’espace, ou n’importe
 export function tapPad({ icon, emoji, label = 'Tape ici', cls = '', kbd, onHit }) {
   const el = h('button', { class: `tap-pad ${cls}`, type: 'button' }, icon ? h('span', { class: 'tap-icon', html: icon }) : emoji || '🥁', h('small', {}, label), kbd && h('span', { class: 'kbd', 'aria-hidden': 'true' }, kbd));
   let byKey = -1000;
-  const hit = () => { animate(el, 'hit'); onHit(); };
+  const hit = () => { onHit(); animate(el, 'hit'); }; // le son d'abord
   el.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!e.button) hit(); });
   // Clavier (Entrée) et lecteurs d'écran : un clic sans doigt ni souris.
   el.addEventListener('click', (e) => { if (e.detail === 0 && performance.now() - byKey > 600) hit(); });
@@ -654,7 +654,7 @@ export function rhythmRecall({ later, unit, coarse = 1, sound, tick, ready, onRi
     again(help, ms) { plan(() => play(help), ms / 1000); },
     hit() {
       if (!listening) return;
-      taps.push(getCtx().currentTime);
+      taps.push(heardAt(gesture().at));
       drawTrail();
       clearTimeout(end);
       const gaps = notes.slice(1).map((n, i) => n.at - notes[i].at);

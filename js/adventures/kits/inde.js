@@ -380,7 +380,7 @@ function indeMains(midi, { vel = 0.75, dur, to, ...opts } = {}) {
 }
 
 /** Le geste vide : la main ouverte se retourne dans l'air. */
-function airSound(delay = 0, quiet = true) {
+function airSound(delay, quiet = true) {
   voice({ delay, quiet, kind: 'sfx' }, 0.32, (c, t0, env, add) => {
     env.gain.setValueAtTime(0.0001, t0);
     env.gain.linearRampToValueAtTime(0.16, t0 + 0.09);
@@ -520,8 +520,8 @@ function indeTala(api, spec, level) {
   };
 
   function act(g, b) {
-    animate(b, 'tapHit');
     if (g === 'frappe') playInstrument('indeMains', 45, { quiet: true, kind: 'sfx', vel: 0.8 }); else airSound();
+    animate(b, 'tapHit');
     const got = game.hit(g);
     if (got?.good) animate(cells[got.step], 'juste');
     else if (got && cells[got.step].dataset.geste) animate(cells[got.step], 'faux');

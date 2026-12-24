@@ -8,7 +8,7 @@ import { getTrack, recordPractice } from '../adaptive.js';
 import { setInstrument, stopMusic } from '../audio.js';
 import { INSTRUMENTS, playInstrument } from '../instruments.js';
 import { midiToFlat, midiToNote, noteName, noteSubName, STEP_COLORS } from '../music.js';
-import { h, fr, shuffle, answerButton, animate, confetti } from '../ui.js';
+import { animate, answerButton, confetti, fr, h, onTouch, shuffle } from '../ui.js';
 import { restsOf, shortPhrase } from '../melody.js';
 import { beatCells, keyHint, rhythmGame, rhythmKeys, tapPad, tapPair } from '../rhythmLoop.js';
 import { playScore } from './score.js';
@@ -27,8 +27,9 @@ export function notePads({ instrument, midis, secondary, flats = false, onPress 
     const gap = i ? midi - midis[i - 1] : 2;
     const b = h('button', {
       class: 'pad', type: 'button', style: `--c:${STEP_COLORS[n.step]};--i:${i};--n:${midis.length};--w:${1 + (Math.min(gap, 4) - 1) * 0.4}`,
-      onclick: () => { playInstrument(instrument, midi, { dur: 0.5, quiet: true }); flash(i); onPress?.(midi, i); },
+      ...onTouch(play),
     }, h('span', { class: 'pad-body', 'aria-hidden': 'true' }), h('strong', {}, noteName(n)), h('small', {}, noteSubName(n, secondary)));
+    function play() { playInstrument(instrument, midi, { dur: 0.5, quiet: true }); flash(i); onPress?.(midi, i); }
     el.append(b);
     return b;
   });
