@@ -14,9 +14,16 @@ Une petite application web, **100 % statique** (aucun serveur, aucun compte, auc
 | **Défi chrono** | 60 secondes pour lire ou reconnaître à l'oreille un maximum de notes, sur un niveau déjà atteint | — |
 | **Jeux de rythme** | Taper avec une musique qui tourne en boucle, et voir où tombent ses coups ; quatre jeux, plus les rythmes appris en aventure | 3 |
 | **Mémoire musicale** | Rejouer une mélodie ou un rythme qui grandit, note par note ou mesure par mesure, en battant son propre record | 4 + 2 |
+| **La tour du savoir** | Une encyclopédie de la théorie musicale : lire, écouter, essayer, puis répondre pour faire grandir sa tour | 16 étages |
 | **Aventure** | Voyager avec son compagnon et relever des défis musicaux à chaque étape | — |
 | **Piano libre** | Jouer librement et voir la note s'afficher sur la portée | — |
 | **Salle de concert** | Écouter des morceaux avec leur partition : les notes s'allument pendant la lecture | — |
+
+### La tour du savoir
+
+Seize étages, du son lui-même jusqu'à la musique qui rassemble : mesures, rythmes, intervalles, accords, suites d'accords, modes, figures de style, composition, bourdon, minimalisme, histoire, émotions, méditation, transe. Chaque savoir se lit, s'écoute et s'essaie dans un petit labo. **Rien n'est verrouillé** : les questions ne servent qu'à faire grandir la tour, une fenêtre après l'autre. Quand les seize étages sont construits, le sommet s'ouvre avec huit énigmes difficiles et une porte. La récompense : une fête, une tenue, un diplôme à imprimer, et une **visite guidée** où l'enfant montre sa tour à ses parents, extraits et questions à l'appui.
+
+Le plan est dans [docs/tour/README.md](docs/tour/README.md), les faits vérifiés et leurs sources dans [docs/tour/sources.md](docs/tour/sources.md).
 
 ### Aventures
 
@@ -114,6 +121,7 @@ js/memory.js                   Mémoire musicale : niveaux, sons à gagner, faç
 js/melody.js                   Phrases inventées : motifs, réponses, silences, fins (mémoire et jeux d'écho)
 js/rhythmLoop.js               Moteur des jeux de rythme : boucle, jugement des coups, ligne de retour, mémoire de rythme
 js/rhythm.js                   Jeux de rythme : liste des jeux, rythmes, étoiles
+js/tower/                      La tour du savoir : contenu (floors/), règles, questions, labos, figures (voir docs/tour/)
 js/exercises/*.js              Un fichier par exercice (+ runner.js, le moteur commun)
 js/screens/*.js                Écrans : joueurs, profil, accueil, réglages, piano, progrès, salle de concert
 js/library/                    Catalogue des morceaux, chargement d'abcjs, stockage des MIDI importés
@@ -132,7 +140,7 @@ Pour ajuster la difficulté, il suffit de modifier le tableau `LEVELS` en haut d
 
 **Ajouter une aventure** : tout tient dans deux fichiers, le moteur ne change pas. L'histoire est dans `js/adventures/<id>.js` (carte, étapes, mélodies en texte, défis) ; ses instruments, ses gammes, ses bruits de décor, sa tenue et son défi inédit sont dans `js/adventures/kits/<id>.js`. Le guide complet est dans [docs/aventures/GUIDE.md](docs/aventures/GUIDE.md). Ensuite, l'inscrire dans `ADVENTURES` (`js/adventures/index.js`) et ajouter ses deux fichiers à `CORE` dans `sw.js`.
 
-`npm test` vérifie que chaque étape est complète et jouable aux trois niveaux, et `node dev/aventure.mjs photos|jouer|sons <id>` la montre, la joue et l'écoute dans un vrai navigateur (Node ≥ 22 et Chrome). `rythme` et `memoire` font jouer le robot aux deux autres jeux.
+`npm test` vérifie que chaque étape est complète et jouable aux trois niveaux, et `node dev/aventure.mjs photos|jouer|sons <id>` la montre, la joue et l'écoute dans un vrai navigateur (Node ≥ 22 et Chrome). `rythme`, `memoire` et `tour` font jouer le robot aux autres jeux.
 
 **Ajouter un morceau à la Salle de concert** : écrire `music/<id>.abc` (deux voix `RH` / `LH`, voir les fichiers existants), l'ajouter dans `js/library/catalog.js` et dans la liste `MUSIC` de `sw.js` (pour le hors-ligne), puis ouvrir <http://localhost:8765/dev/check-music.html> : la page vérifie chaque partition (présence dans `sw.js`, avertissements, durée de chaque mesure, même nombre de mesures aux deux mains).
 

@@ -16,6 +16,7 @@ import { runChrono } from './exercises/chrono.js';
 import { unlockedLevels } from './adaptive.js';
 import { renderAdventures, renderAdventureMap, renderAdventureStep } from './screens/adventure.js';
 import { ADVENTURE_BY_ID, canEnter } from './adventures/index.js';
+import { routeTower } from './screens/tower.js';
 import { renderCompanion } from './screens/companion.js';
 import { renderChronoSetup, CHRONO_CATEGORIES } from './screens/chrono.js';
 import { renderMemorySetup, runMemory } from './screens/memory.js';
@@ -40,12 +41,12 @@ function render() {
   app.replaceChildren();
   window.scrollTo(0, 0);
 
-  const [route = '', arg, arg2] = location.hash.replace(/^#\/?/, '').split('/');
+  const [route = '', arg, arg2, arg3] = location.hash.replace(/^#\/?/, '').split('/');
   const profile = store.profile;
   const ctx = { app, navigate, onCleanup: (fn) => cleanups.push(fn) };
 
   if (!store.state.profiles.length && route !== 'new') return navigate('#/new');
-  if (['home', 'play', 'chrono', 'piano', 'settings', 'progress', 'edit', 'companion', 'library', 'piece', 'midi', 'adventure', 'memory', 'rhythm'].includes(route) && !profile) return navigate('#/profiles');
+  if (['home', 'play', 'chrono', 'piano', 'settings', 'progress', 'edit', 'companion', 'library', 'piece', 'midi', 'adventure', 'memory', 'rhythm', 'tower'].includes(route) && !profile) return navigate('#/profiles');
 
   try {
     switch (route) {
@@ -69,6 +70,7 @@ function render() {
         const step = adv.steps.find((s) => s.id === arg2);
         return step && canEnter(profile, adv, step) ? renderAdventureStep(ctx, adv, step) : navigate(`#/adventure/${adv.id}`);
       }
+      case 'tower': return routeTower(ctx, arg, arg2, arg3);
       case 'play': {
         // #/play/<exercice> : à son niveau ; #/play/<exercice>/<niveau> : entraînement à un niveau déjà atteint.
         const cat = CATEGORIES.find((c) => c.id === arg);

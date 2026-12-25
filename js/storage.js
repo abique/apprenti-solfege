@@ -47,6 +47,7 @@ export function normalizeProfile(p) {
     memory: p.memory && typeof p.memory === 'object' ? p.memory : {}, // records de la mémoire musicale : { <niveau>: { best, runs } }
     rhythm: p.rhythm && typeof p.rhythm === 'object' ? p.rhythm : {}, // étoiles des jeux de rythme : { '<jeu>/<niveau>': { stars, runs } }
     adventures: p.adventures && typeof p.adventures === 'object' ? p.adventures : {}, // { <aventure>: { done: [étapes], recipe } }
+    tower: p.tower && typeof p.tower === 'object' ? p.tower : {}, // la tour du savoir (voir js/tower/state.js)
     companionStage: Math.min(3, Math.max(0, Math.floor(Number(p.companionStage)) || 0)), // stade d'évolution déjà fêté
   };
 }

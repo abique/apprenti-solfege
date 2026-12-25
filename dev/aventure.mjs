@@ -7,6 +7,8 @@
 //   node dev/aventure.mjs rythme  [jeu|tout] [niveau]   le robot joue les jeux de rythme
 //   node dev/aventure.mjs memoire [niveau|tout] [note|mesure] [tours]   le robot joue à la mémoire musicale
 //   node dev/aventure.mjs latence                      du geste au son dans chaque jeu de rythme, régularité, image et son
+//   node dev/aventure.mjs tour    photos|jouer|sons [dossier|étage…]   la tour du savoir : planches de tous ses écrans, le robot la termine,
+//                                                        ou le volume de chaque extrait et de chaque voix (rendu hors ligne, plus vite que le temps réel)
 //   node dev/aventure.mjs page   <route> <fichier.png> [LxH] [script.js]   une page, après un script facultatif
 // Chrome est lancé à part, avec un profil vide et temporaire, et l'appli est servie depuis ce dossier.
 // Le robot sait jouer les défis de challenges.js ; un défi inédit a le sien dans dev/robots/<type>.js (voir plus bas).
@@ -522,6 +524,170 @@ const commands = {
     if (!r.ok || t.problems.length) process.exitCode = 1;
   },
 
+  /** La tour du savoir. photos : toutes les pages, sur ordinateur et téléphone ; jouer : le robot construit les étages et ouvre la dernière porte. */
+  async tour(what = 'jouer', ...rest) {
+    const LOAD = "window.R ||= await (await import(new URL('dev/robots/tour.js', document.baseURI).href)).default(T); const { FLOORS, RIDDLES, state, quiz, build, answer, wide } = R;";
+    const open = async (w = 1100, h = 860) => { const t = await ready({ width: w, height: h, mobile: w < 500 }); return Object.assign(t, { do: (code) => t.run(LOAD + code) }); };
+    const probe = await open();
+    const floors = await probe.do('return FLOORS.map((f) => [f.id, f.savoirs.map((s) => s.id)]);');
+    await probe.close();
+    const report = (name, t) => { const list = [...new Set(t.problems)]; if (list.length) { console.log(`⚠️ ${name} : ${list.join('\n')}`); process.exitCode = 1; } };
+    if (what === 'photos') {
+      const [out = join(tmpdir(), 'tour'), only] = rest;
+      mkdirSync(out, { recursive: true });
+      const full = async (t, w, h) => { await t.size(w, Math.min(3600, Math.max(h, await t.run('return document.documentElement.scrollHeight;'))), w < 500); await sleep(120); const img = await t.shot(); await t.size(w, h, w < 500); return img; };
+      const views = [['départ', 'build(p, 0);', '#/tower'], ['en route', 'build(p, 6, { gold: 2, extra: 3 });', '#/tower'], ['seize étages', 'build(p, 16, { gold: 5 });', '#/tower'], ['terminée', 'build(p, 16, { gold: 16, riddles: 8, done: true });', '#/tower'],
+        ['sommet', 'build(p, 16, { riddles: 3 });', '#/tower/sommet'], ['porte', 'build(p, 16, { riddles: 8 });', '#/tower/sommet/porte'], ['mots', 'build(p, 1);', '#/tower/mots'], ['diplôme', 'build(p, 16, { gold: 7, riddles: 8, done: true });', '#/tower/diplome'], ['visite', 'build(p, 3);', '#/tower/visite/son'], ['menu', 'build(p, 5);', '#/home'],
+        ...['serrure', 'chemin', 'cloches', 'gardes', 'portraits', 'pont', 'machine', 'miroir'].map((id) => [id, 'build(p, 16);', `#/tower/sommet/${id}`])];
+      const jobs = [];
+      if (!only || only === 'vues') for (const [name, code, hash] of views) jobs.push(async () => {
+        const shots = [];
+        for (const [w, h, show] of [[1100, 860, 700], [375, 812, 260]]) {
+          const t = await open(w, h);
+          await t.do(`const p = T.player({ stage: 2 }); ${code} await T.go('${hash}'); await T.sleep(900); if (wide() > 0) console.warn('dépasse de ' + wide() + ' px');`);
+          shots.push([`${name} · ${w} px`, await full(t, w, h), show]);
+          report(`${name} ${w}`, t);
+          await t.close();
+        }
+        await sheet(shots, join(out, `${name}.png`));
+      });
+      for (const [id, list] of floors) if (!only || only === id) jobs.push(async () => {
+        const t = await open(1000, 860);
+        const small = await open(375, 812);
+        const shots = [];
+        for (const x of [t, small]) await x.do('build(T.player(), 2);');
+        for (const s of ['', ...list]) {
+          for (const [x, w, h, show] of [[t, 1000, 860, 520], [small, 375, 812, 196]]) {
+            await x.do(`await T.go('#/tower/${id}${s && `/${s}`}'); document.querySelectorAll('details').forEach((d) => { d.open = true; }); await T.sleep(200); if (wide() > 0) console.warn('${s} dépasse de ' + wide() + ' px');`);
+            shots.push([`${s || id} · ${w} px`, await full(x, w, h), show]);
+          }
+        }
+        report(id, t);
+        report(`${id} (téléphone)`, small);
+        await Promise.all([t.close(), small.close()]);
+        await sheet(shots, join(out, `etage-${id}.png`));
+      });
+      for (let i = 0; i < jobs.length; i += 6) await Promise.all(jobs.slice(i, i + 6).map((j) => j()));
+      return;
+    }
+    if (what === 'sons') {
+      // Un onglet par savoir : un rendu court va bien plus vite qu'un long.
+      const list = [...floors.flatMap(([id, savoirs]) => savoirs.map((x) => [id, x])), ['sommet', '']].filter(([id]) => !rest.length || rest.includes(id));
+      const rows = [];
+      const measure = async ([id, savoir]) => {
+        const t = await tab();
+        await t.open(`${BASE}dev/vide.html`); // une page sans l'appli : le contexte hors ligne doit être là avant elle
+        rows.push(...await t.run(`
+          const at = (f) => import(new URL('../' + f, document.baseURI).href);
+          let off;
+          window.AudioContext = function () { return off; };
+          const [{ FLOORS }, { RIDDLES, FANFARE }, { playScore, scoreBeats }] = await Promise.all(['js/tower/index.js', 'js/tower/riddles.js', 'js/adventures/score.js'].map(at));
+          const list = [];
+          const add = (name, score) => { list.push({ name, score }); if (score.parts.length + (score.drone ? 1 : 0) > 1) { for (const p of score.parts) list.push({ name, voice: p.name, score: { ...score, drone: undefined, parts: [p] } }); if (score.drone) list.push({ name, voice: 'bourdon', score: { ...score, parts: [] } }); } };
+          if ('${id}' === 'sommet') {
+            for (const r of RIDDLES) { const q = typeof r.question === 'function' ? r.question() : r.question; if (q.hear) add(r.id, q.hear); (q.pairs || []).forEach(([n, s]) => add(r.id + ' ' + n, s)); (q.clues || []).forEach((c, i) => c.hear && add(r.id + ' ' + i, c.hear)); }
+            add('fanfare', FANFARE);
+          } else for (const s of FLOORS.find((f) => f.id === '${id}').savoirs.filter((x) => x.id === '${savoir}')) {
+            s.demos.forEach((d) => add(s.id + ' « ' + d.label + ' »', d.score));
+            s.qs.forEach((q, i) => { const x = typeof q === 'function' ? q() : q; if (x.hear) add(s.id + ' question ' + (i + 1), x.hear); });
+          }
+          let end = 0.5;
+          for (const x of list) { x.from = end; x.seconds = Math.min(12, scoreBeats(x.score) * (x.score.pulse ?? 0.24)); end += scoreBeats(x.score) * (x.score.pulse ?? 0.24) + 2.5; }
+          const sr = 24000;
+          off = new OfflineAudioContext(2, Math.ceil(sr * end), sr);
+          off.resume = async () => {};
+          for (const x of list) playScore(x.score, { delay: x.from });
+          const buf = await OfflineAudioContext.prototype.startRendering.call(off);
+          const l = buf.getChannelData(0), r = buf.getChannelData(1);
+          return list.map((x) => {
+            let peak = 0; const w = [];
+            const a = Math.floor(x.from * sr), b = Math.floor((x.from + x.seconds + 0.3) * sr), n = Math.floor(sr * 0.4);
+            for (let i = a; i < b; i += n) { let e = 0; for (let k = i; k < i + n; k++) { peak = Math.max(peak, Math.abs(l[k]), Math.abs(r[k])); e += (l[k] ** 2 + r[k] ** 2) / 2; } w.push(e / n); }
+            w.sort((p, q) => q - p);
+            const top = w.slice(0, Math.max(1, Math.ceil(w.length / 3)));
+            return { id: '${id}', name: x.name, voice: x.voice || '', peak: +peak.toFixed(2), db: +(10 * Math.log10(top.reduce((p, q) => p + q, 0) / top.length + 1e-12)).toFixed(1) };
+          });`));
+        t.problems = t.problems.filter((x) => !x.includes('favicon'));
+        report(`${id} ${savoir}`, t);
+        await t.close();
+      };
+      const todo = [...list];
+      await Promise.all(Array.from({ length: 7 }, async () => { while (todo.length) await measure(todo.pop()); }));
+      const whole = rows.filter((x) => !x.voice);
+      const middle = whole.map((x) => x.db).sort((a, b) => a - b)[whole.length >> 1];
+      console.log(`${whole.length} extraits, volume du milieu ${middle} dB, du plus doux ${Math.min(...whole.map((x) => x.db))} au plus fort ${Math.max(...whole.map((x) => x.db))}, crête la plus haute ${Math.max(...whole.map((x) => x.peak))}`);
+      for (const x of whole) {
+        if (Math.abs(x.db - middle) > 6 || x.peak > 0.98) console.log(`⚠️ ${x.id} ${x.name} : ${x.db} dB, crête ${x.peak}`);
+        const voices = rows.filter((v) => v.voice && v.id === x.id && v.name === x.name);
+        const loud = Math.max(...voices.map((v) => v.db));
+        for (const v of voices) if (v.db < loud - 14) console.log(`   ${x.id} ${x.name} : « ${v.voice} » est ${(loud - v.db).toFixed(0)} dB sous la voix la plus forte`);
+      }
+      return;
+    }
+    // Chaque étage : l'épreuve avec deux erreurs, puis l'épreuve dorée sans erreur ; une fois sur deux sur un téléphone.
+    const wanted = floors.filter(([id]) => !rest.length || rest.includes(id));
+    let good = 0;
+    const play = async ([id, list], k) => {
+      const t = await open(...(k % 2 ? [375, 812] : [1100, 860]));
+      try {
+        const r = await t.do(`
+          const p = T.player();
+          const first = await quiz('#/tower/${id}/epreuve', [1, 4]);
+          const lit = Object.keys(p.tower.lit).length;
+          const notes = p.notes;
+          const gold = await quiz('#/tower/${id}/epreuve');
+          return { first, gold, lit, notes, floors: p.tower.floors, golden: p.tower.gold };`);
+        const ok = r.lit === list.length && r.floors[0] === id && r.golden[0] === id && r.first.n === list.length * 2 + 2 && r.notes === list.length + 5 && !t.problems.length;
+        console.log(`${ok ? '✔' : '✖'} ${id} : ${r.first.n} questions, puis ${r.gold.n} · ${r.first.title} · ${r.gold.title} ${ok ? '' : JSON.stringify(r)}`);
+        if (ok) good++; else process.exitCode = 1;
+        report(id, t);
+      } catch (e) { console.log(`✖ ${id} : ${e.message}`); report(id, t); process.exitCode = 1; }
+      await t.close();
+    };
+    for (let i = 0; i < wanted.length; i += 6) await Promise.all(wanted.slice(i, i + 6).map((f, k) => play(f, i + k)));
+    if (rest.length && !rest.includes('sommet')) return;
+    // Le sommet : une erreur puis la bonne réponse à chaque énigme, la porte, la visite, le diplôme, la ronde.
+    const t = await open();
+    try {
+      const r = await t.do(`
+        const p = T.player();
+        build(p, 16);
+        for (const x of RIDDLES) {
+          await T.go('#/tower/sommet/' + x.id);
+          await T.until(R.host);
+          for (let k = 0; k < 3; k++) (await T.until(() => T.btn('indice'))).click();
+          await answer(false);
+          if (p.tower.riddles.includes(x.id)) throw new Error('résolue sur une erreur : ' + x.id);
+          await T.sleep(1800);
+          await answer(true);
+          await T.until(() => p.tower.riddles.includes(x.id), 4000).catch(() => { throw new Error('pas résolue : ' + x.id + ' · ' + R.say(document.querySelector('.bubble')) + ' · ' + R.say(R.host())); });
+          T.btn('Garder cette note').click();
+          await T.sleep(200);
+        }
+        await T.go('#/tower/sommet/porte');
+        await answer(false);
+        await T.sleep(500);
+        await answer(true);
+        await T.until(() => document.querySelector('.tour-parents'), 6000);
+        T.btn('La porter tout de suite').click();
+        T.btn('Commencer la visite').click();
+        await T.sleep(300);
+        let stops = 0;
+        T.btn('Monter au premier étage').click();
+        while (T.btn('Donner la réponse')) { T.btn('▶').click(); T.btn('Donner la réponse').click(); stops++; await T.sleep(40); (T.btn('Étage suivant') || T.btn('Arriver en haut')).click(); await T.sleep(60); }
+        T.btn('Montrer mon diplôme').click();
+        await T.sleep(300);
+        const name = R.say(document.querySelector('.diplome h2'));
+        const round = await quiz('#/tower/ronde', [2]);
+        return { stops, name, round: round.n, hat: p.accessory, done: !!p.tower.done, riddles: p.tower.riddles.length };`);
+      const ok = r.stops === floors.length && r.name === 'Test' && r.round === 6 && r.hat === 'tourelle' && r.done && r.riddles === 8 && !t.problems.length;
+      console.log(`${ok ? '✔' : '✖'} sommet : ${r.riddles} énigmes, la porte, ${r.stops} étages visités, diplôme de ${r.name}, ronde de ${r.round} questions`);
+      if (!ok) { process.exitCode = 1; report('sommet', t); }
+    } catch (e) { console.log(`✖ sommet : ${e.message}`); report('sommet', t); process.exitCode = 1; }
+    await t.close();
+    console.log(`${good}/${wanted.length} étages`);
+  },
+
   async page(route, file, size = '1100x860', script) {
     const [w, h] = size.split('x').map(Number);
     const t = await ready({ width: w, height: h, mobile: w < 500 });
@@ -533,7 +699,7 @@ const commands = {
 };
 
 try {
-  if (!commands[command]) throw new Error('Usage : node dev/aventure.mjs photos|jouer|sons|ambiances <aventure>, ou rythme|memoire|latence … (voir le début du fichier)');
+  if (!commands[command]) throw new Error('Usage : node dev/aventure.mjs photos|jouer|sons|ambiances <aventure>, ou rythme|memoire|latence|tour … (voir le début du fichier)');
   await commands[command](...args);
 } catch (e) {
   console.error(e.message);
